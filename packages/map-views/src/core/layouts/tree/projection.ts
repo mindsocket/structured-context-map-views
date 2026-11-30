@@ -1,6 +1,6 @@
 import type { SpaceGraph, SpaceNode } from 'structured-context/api';
 import type { LayoutConfig } from '../../definition';
-import { type Connector, childEdges, isHierarchyEdge, occurrenceKey, parentEdges } from '../helpers';
+import { type Connector, childEdges, isHierarchyEdge, occurrenceKey } from '../helpers';
 
 /** One rendered appearance of a node in a tree. */
 export type TreeOccurrence = {
@@ -44,13 +44,9 @@ export type Tree = {
 export function buildTree(graph: SpaceGraph, regionId: string, dag: LayoutConfig<'tree'>['dag'] = 'repeat'): Tree {
   const { hierarchy } = graph;
   const levelTypes = new Set(hierarchy?.levels.map((level) => level.type));
-  const rootType = hierarchy?.levels[0]?.type;
   const primary = new Map<string, string>();
   // Parent occurrence → child title, resolved to the child's primary occurrence afterwards.
   const pendingCross: { from: string; child: string; field: string }[] = [];
-
-  const hierarchyParents = (title: SpaceNode['id']) =>
-    parentEdges(graph, title).filter((edge) => isHierarchyEdge(edge, hierarchy));
 
   const visit = (node: SpaceNode, path: readonly string[]): TreeOccurrence => {
     const nodePath = [...path, node.id];
@@ -79,14 +75,12 @@ export function buildTree(graph: SpaceGraph, regionId: string, dag: LayoutConfig
     return { key, node, children };
   };
 
-  const levelNodes = [...graph.nodes.values()].filter((node) => levelTypes.has(node.resolvedType));
-  const unparented = levelNodes.filter((node) => hierarchyParents(node.id).length === 0);
-  const roots = unparented.filter((node) => node.resolvedType === rootType).map((node) => visit(node, []));
-  const orphans = unparented.filter((node) => node.resolvedType !== rootType).map((node) => visit(node, []));
+  const roots = graph.hierarchyRoots.map((node) => visit(node, []));
+  const orphans = graph.orphans.map((node) => visit(node, []));
   // Nodes only reachable through a cycle have a parent but no path from a root. Rather than
   // drop them, enter each such cycle at its first node in space order.
-  for (const node of levelNodes) {
-    if (!primary.has(node.id)) orphans.push(visit(node, []));
+  for (const node of graph.nodes.values()) {
+    if (levelTypes.has(node.resolvedType) && !primary.has(node.id)) orphans.push(visit(node, []));
   }
 
   const crossConnectors = pendingCross.map(({ from, child, field }) => ({

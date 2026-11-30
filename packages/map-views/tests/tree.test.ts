@@ -14,9 +14,9 @@ describe('sample tree', () => {
   const tree = buildTree(graph, 'main');
   const all = occurrences([...tree.roots, ...tree.orphans]);
 
-  test('roots are the Phases', () => {
-    const phases = [...graph.nodes.values()].filter((n) => n.resolvedType === 'Phases');
-    expect(tree.roots.map((o) => o.node.id)).toEqual(phases.map((n) => n.id));
+  test('roots are the Phases, in graph order', () => {
+    expect(tree.roots.map((o) => o.node.id)).toEqual(graph.hierarchyRoots.map((n) => n.id));
+    expect(tree.roots.every((o) => o.node.resolvedType === 'Phases')).toBe(true);
   });
 
   test('occurrence keys are unique even though nodes repeat', () => {
@@ -105,5 +105,22 @@ describe('edge cases', () => {
     ];
     const tree = buildTree(graph(nodes), 'r');
     expect(tree.roots[0]!.children.map((o) => o.node.title)).toEqual(['O']);
+  });
+
+  test('roots, orphans, and children follow SpaceGraph numeric order', () => {
+    const ref = (parent: string) => makeParentRef(parent, { kind: 'hierarchy', hierarchy: hierarchy.name });
+    const nodes = [
+      makeSpaceNode('G-unordered', 'goal'),
+      makeSpaceNode('G-second', 'goal', { order: 2 }),
+      makeSpaceNode('G-first', 'goal', { order: 1 }),
+      makeSpaceNode('C-late', 'opportunity', { order: 20 }, undefined, [ref('G-first')]),
+      makeSpaceNode('C-early', 'opportunity', { order: 5 }, undefined, [ref('G-first')]),
+      makeSpaceNode('O-late', 'opportunity', { order: 2 }),
+      makeSpaceNode('O-early', 'opportunity', { order: 1 }),
+    ];
+    const tree = buildTree(graph(nodes), 'r');
+    expect(tree.roots.map((o) => o.node.title)).toEqual(['G-first', 'G-second', 'G-unordered']);
+    expect(tree.roots[0]!.children.map((o) => o.node.title)).toEqual(['C-early', 'C-late']);
+    expect(tree.orphans.map((o) => o.node.title)).toEqual(['O-early', 'O-late']);
   });
 });

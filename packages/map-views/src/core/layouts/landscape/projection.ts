@@ -76,7 +76,20 @@ type Filter = ValueFilter | NodeFilter;
  * way a level is joined to the node level above, so `via` applies there too.
  */
 export function buildLandscape(graph: SpaceGraph, regionId: string, layout: LayoutConfig<'landscape'>): Landscape {
-  const order = new Map([...graph.nodes.keys()].map((title, i) => [title, i]));
+  const spaceOrder = new Map([...graph.nodes.keys()].map((title, i) => [title, i]));
+  const nodeOrder = (node: SpaceNode): number | undefined => {
+    const value = (node.schemaData as Record<string, unknown> | undefined)?.order;
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  };
+  /** Sort nodes by numeric `order` ascending (matching SpaceGraph), falling back to space order. */
+  const compareNodes = (a: SpaceNode, b: SpaceNode): number => {
+    const oa = nodeOrder(a);
+    const ob = nodeOrder(b);
+    if (oa !== undefined && ob !== undefined && oa !== ob) return oa - ob;
+    if (oa !== undefined && ob === undefined) return -1;
+    if (oa === undefined && ob !== undefined) return 1;
+    return spaceOrder.get(a.id)! - spaceOrder.get(b.id)!;
+  };
   // The first occurrence of each node, across strips, for marking repeats.
   const first = new Map<string, string>();
 
@@ -156,9 +169,10 @@ export function buildLandscape(graph: SpaceGraph, regionId: string, layout: Layo
     return reached.filter(({ node }) => values.every((f) => valuesOf(node, f.field).includes(f.value)));
   };
 
-  const ofType = (type: string) => [...graph.nodes.values()].filter((node) => node.resolvedType === type);
+  const ofType = (type: string) =>
+    [...graph.nodes.values()].filter((node) => node.resolvedType === type).sort(compareNodes);
 
-  /** Neighbours of a node with the given type, across edges in either direction, in space order. */
+  /** Neighbours of a node with the given type, across edges in either direction, in `order` then space order. */
   const neighbours = (title: SpaceNode['id'], type: string, field: string | undefined): SpaceNode[] => {
     const titles = new Set([
       ...childEdges(graph, title)
@@ -171,7 +185,7 @@ export function buildLandscape(graph: SpaceGraph, regionId: string, layout: Layo
     return [...titles]
       .map((t) => graph.nodes.get(t)!)
       .filter((node) => node.resolvedType === type)
-      .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+      .sort(compareNodes);
   };
 
   /**
@@ -196,7 +210,7 @@ export function buildLandscape(graph: SpaceGraph, regionId: string, layout: Layo
         byTitle.set(next.id, candidate);
       }
     }
-    return [...byTitle.values()].sort((a, b) => order.get(a.node.id)! - order.get(b.node.id)!);
+    return [...byTitle.values()].sort((a, b) => compareNodes(a.node, b.node));
   };
 
   /**
@@ -205,7 +219,7 @@ export function buildLandscape(graph: SpaceGraph, regionId: string, layout: Layo
    * types of the first node level of each strip it divides) have, so a value no node has is not a group.
    * A node with no value, or joined to no node of the dimension, is in none of its groups; it
    * is shown as ungrouped, the same for both kinds.
-   * PROTOTYPE: groups come in space order. A field's declared domain, or an `order` field, would give
+   * PROTOTYPE: field dimension groups come in first-seen order. A field's declared domain would give
    * the order authors expect and let a field dimension show empty groups too.
    */
   const dimensionGroups = (
