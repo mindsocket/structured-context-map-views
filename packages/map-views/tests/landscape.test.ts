@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { buildSpaceGraph } from 'structured-context/api';
 import type { LayoutConfig } from '../src/core/definition';
 import { buildLandscape, type LandscapeOccurrence } from '../src/core/layouts/landscape/projection';
+import { makeParentRef, makeSpaceNode } from './builders';
 import { fixtureGraph } from './fixture-graph';
 import sample from './fixtures/launch-playbook.json';
 
@@ -80,5 +82,21 @@ describe('sample landscape', () => {
       plainLandscape(graph, 'main', layout([level('Activities'), { field: 'status' }, level('Capabilities')])).groups,
     );
     expect(new Set(occurrences.map((o) => o.key)).size).toBe(occurrences.length);
+  });
+
+  test('orders type-level containers and their children by numeric order with unordered last', () => {
+    const orderedGraph = buildSpaceGraph(
+      [
+        makeSpaceNode('P-unordered', 'Phase'),
+        makeSpaceNode('P-2', 'Phase', { order: 2 }),
+        makeSpaceNode('P-1', 'Phase', { order: 1 }),
+        makeSpaceNode('A-2', 'Activity', { order: 20 }, undefined, [makeParentRef('P-1')]),
+        makeSpaceNode('A-1', 'Activity', { order: 10 }, undefined, [makeParentRef('P-1')]),
+      ],
+      undefined,
+    );
+    const { groups } = plainLandscape(orderedGraph, 'main', layout([level('Phase'), level('Activity')]));
+    expect(groups.map(title)).toEqual(['P-1', 'P-2', 'P-unordered']);
+    expect(groups[0]!.children.map(title)).toEqual(['A-1', 'A-2']);
   });
 });
