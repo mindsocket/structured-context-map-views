@@ -15,11 +15,15 @@ const CONFIG_PLUGINS_DIR = 'plugins';
 
 /**
  * Every map view definition available with `config`, found as docs/definitions.md describes.
- * Throws on the first invalid definition, including one outside its namespace or with a duplicate `$id`.
+ * Throws on the first invalid definition unless `onError` is provided, in which case invalid
+ * definitions are reported to `onError` and skipped so valid definitions still load.
  *
  * `configDir` is the root of the main config file; it defaults to where structured-context finds it.
  */
-export function loadMapViewDefinitions(config: Config, options: { configDir?: string } = {}): MapViewDefinition[] {
+export function loadMapViewDefinitions(
+  config: Config,
+  options: { configDir?: string; onError?: (error: { path: string; message: string }) => void } = {},
+): MapViewDefinition[] {
   const configDir = options.configDir ?? resolveConfigPath().root;
   const configDirs = [...new Set([configDir, ...config.spaces.flatMap((s) => (s.sourceDir ? [s.sourceDir] : []))])];
 
@@ -34,7 +38,7 @@ export function loadMapViewDefinitions(config: Config, options: { configDir?: st
     }),
   ];
 
-  return readDefinitionFolders(folders);
+  return readDefinitionFolders(folders, { onError: options.onError });
 }
 
 /** Plugin short name → root directory, for plugins in a config root's plugins folder or named by the config. */

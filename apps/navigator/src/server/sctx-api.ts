@@ -21,7 +21,9 @@ export function sctxApi(): Plugin {
       });
       server.middlewares.use('/api/map-views', (_req, res) => {
         try {
-          sendJson(res, 200, loadMapViewDefinitions(loadConfig()));
+          const errors: { path: string; message: string }[] = [];
+          const definitions = loadMapViewDefinitions(loadConfig(), { onError: (e) => errors.push(e) });
+          sendJson(res, 200, { definitions, errors });
         } catch (err) {
           sendError(res, err);
         }
