@@ -77,4 +77,17 @@ describe('loadMapViewDefinitions', () => {
     const config: Config = { spaces: [{ name: 's', path: '.', sourceDir: join(root, 'included') }] };
     expect(() => ids(config)).toThrow(/"sctx-map-view:\/\/a" is defined by both/);
   });
+
+  test('with onError, reports invalid definitions and still loads valid ones', () => {
+    write('config/.sctx/map-views/bad.json5', '{ $id: "sctx-map-view://bad", regions: [] }');
+    write('config/.sctx/map-views/good.json5', definition('sctx-map-view://good'));
+    const errors: { path: string; message: string }[] = [];
+    const loaded = loadMapViewDefinitions(noSpaces, {
+      configDir: join(root, 'config'),
+      onError: (e) => errors.push(e),
+    });
+    expect(loaded.map((d) => d.id)).toEqual([...bundled(), 'sctx-map-view://good']);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.path).toEndWith('bad.json5');
+  });
 });

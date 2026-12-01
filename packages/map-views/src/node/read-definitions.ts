@@ -10,18 +10,27 @@ export type DefinitionSource = { kind: 'core' } | { kind: 'plugin'; plugin: stri
 
 /**
  * Definitions in `folders` and this package's embedded ones, each checked against the namespace of its source.
- * Throws on the first invalid definition or a repeated id.
+ * Throws on the first invalid definition or a repeated id unless `onError` is provided, in which case
+ * invalid definitions are reported to `onError` and skipped so valid definitions still load.
  */
-export function readDefinitionFolders(folders: { dir: string; source: DefinitionSource }[]): MapViewDefinition[] {
+export function readDefinitionFolders(
+  folders: { dir: string; source: DefinitionSource }[],
+  options: { onError?: (error: { path: string; message: string }) => void } = {},
+): MapViewDefinition[] {
   const foundAt = new Map<string, string>();
   const definitions: MapViewDefinition[] = [];
   const add = (label: string, text: string, source: DefinitionSource) => {
-    const definition = parseMapViewDefinition(label, text);
-    assertIdNamespace(definition.id, source, label);
-    const existing = foundAt.get(definition.id);
-    if (existing) throw new Error(`Map view id "${definition.id}" is defined by both ${existing} and ${label}.`);
-    foundAt.set(definition.id, label);
-    definitions.push(definition);
+    try {
+      const definition = parseMapViewDefinition(label, text);
+      assertIdNamespace(definition.id, source, label);
+      const existing = foundAt.get(definition.id);
+      if (existing) throw new Error(`Map view id "${definition.id}" is defined by both ${existing} and ${label}.`);
+      foundAt.set(definition.id, label);
+      definitions.push(definition);
+    } catch (err) {
+      if (!options.onError) throw err;
+      options.onError({ path: label, message: err instanceof Error ? err.message : String(err) });
+    }
   };
 
   for (const [file, text] of Object.entries(BUNDLED_DEFINITIONS))

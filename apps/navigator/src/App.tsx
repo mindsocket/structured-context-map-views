@@ -16,6 +16,7 @@ import { useFetched } from './useFetched';
 import { useUrlState } from './useUrlState';
 
 type SpaceListItem = { name: string };
+type MapViewsResponse = { definitions: MapViewDefinition[]; errors: { path: string; message: string }[] };
 
 export function App() {
   const { spaceName, mapViewId, focus, values, setSpaceName, setMapViewId, setFocus, setValue } = useUrlState();
@@ -23,13 +24,13 @@ export function App() {
   const [unattachedPanelOpen, setUnattachedPanelOpen] = useState(false);
 
   const spaceList = useFetched('/api/spaces', fetchJson<SpaceListItem[]>);
-  const allDefinitions = useFetched('/api/map-views', fetchJson<MapViewDefinition[]>);
+  const allDefinitions = useFetched('/api/map-views', fetchJson<MapViewsResponse>);
   // The whole space, unfiltered: gives the schema (to pick map views) and the nodes validation results attach to.
   const fullSpace = useFetched(spaceName ? spaceUrl(spaceName) : undefined, fetchSpace);
 
   const applicableDefinitions = useMemo(
-    () => mapViewsForSchema(allDefinitions.data ?? [], fullSpace.data?.schemaId),
-    [allDefinitions.data, fullSpace.data?.schemaId],
+    () => mapViewsForSchema(allDefinitions.data?.definitions ?? [], fullSpace.data?.schemaId),
+    [allDefinitions.data?.definitions, fullSpace.data?.schemaId],
   );
   const activeDefinition = applicableDefinitions.find((d) => d.id === mapViewId) ?? applicableDefinitions[0];
   // Settle on the map view actually drawn, so the URL names it and a stale or missing `view` is replaced.
@@ -114,6 +115,11 @@ export function App() {
           {error}
         </p>
       )}
+      {allDefinitions.data?.errors.map((e) => (
+        <p key={e.path} className="error" role="alert">
+          {e.message}
+        </p>
+      ))}
       {fullSpace.data && !activeDefinition && (
         <p className="notice muted">No map view applies to this space's schema.</p>
       )}
