@@ -1,7 +1,12 @@
 /** The package's public surface. Everything else is internal; add an export here when a host needs it. */
 
+export {
+  type FilterParameterSpec,
+  type FilterParameterValues,
+  FilterViewControls,
+} from './components/FilterViewControls';
 export { MapView } from './components/MapView';
-export { ParameterControls } from './components/ParameterControls';
+export { MapViewControls } from './components/MapViewControls';
 export {
   MultiSelectParameterInput,
   ParameterInput,
@@ -20,6 +25,7 @@ export {
   worstSeverity,
 } from './core/annotations';
 export {
+  type FilterViewMode,
   MAP_VIEW_SCHEMAS,
   type MapViewDefinition,
   MapViewDefinitionError,

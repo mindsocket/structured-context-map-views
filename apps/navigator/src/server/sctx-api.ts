@@ -33,10 +33,36 @@ export function sctxApi(): Plugin {
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse) {
-  // Mounted at /api/spaces, so req.url is "/" or "/<space>", optionally with "?filter=<view or expression>".
+  // Mounted at /api/spaces, so req.url is "/" or "/<space>", optionally with query parameters.
   const url = new URL(req.url ?? '/', 'http://localhost');
   const spaceName = decodeURIComponent(url.pathname.slice(1));
   const filter = url.searchParams.get('filter') || undefined;
+  const filterView = url.searchParams.get('filterView') || undefined;
+  const rawMode = url.searchParams.get('filterMode');
+  if (rawMode !== null && rawMode !== 'filter' && rawMode !== 'highlight') {
+    sendJson(res, 400, { error: `Invalid filterMode "${rawMode}". Expected "filter" or "highlight".` });
+    return;
+  }
+  const filterMode = rawMode ?? undefined;
+
+  const filterParams: Record<string, string[]> = {};
+  for (const [key, raw] of url.searchParams) {
+    if (!key.startsWith('fp.')) continue;
+    const paramName = key.slice(3);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      sendJson(res, 400, { error: `Invalid JSON for filter parameter "${paramName}".` });
+      return;
+    }
+    if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+      sendJson(res, 400, { error: `Filter parameter "${paramName}" must be a JSON array of strings.` });
+      return;
+    }
+    filterParams[paramName] = parsed;
+  }
+
   const config = loadConfig();
 
   if (!spaceName) {
@@ -49,11 +75,20 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   }
 
   try {
-    const data = await loadSpace(spaceName, config, filter);
+    const data = await loadSpace(spaceName, config, {
+      filter,
+      filterView,
+      filterMode,
+      ...(Object.keys(filterParams).length > 0 ? { filterParams } : {}),
+    });
     sendJson(res, 200, data);
   } catch (err) {
     if (err instanceof SctxError && err.code === 'E_SPACE_NOT_FOUND') {
       sendJson(res, 404, { error: err.message });
+      return;
+    }
+    if (err instanceof SctxError && (err.code === 'E_INVALID_OPTIONS' || err.code === 'E_CONFIG_INVALID')) {
+      sendJson(res, 400, { error: err.message });
       return;
     }
     throw err;

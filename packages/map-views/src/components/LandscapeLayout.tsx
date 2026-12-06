@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { SpaceNode } from 'structured-context/api';
 import type { LayoutConfig, Orientation } from '../core/definition';
 import { buildLandscape, type LandscapeGroup, type LandscapeOccurrence } from '../core/layouts/landscape/projection';
+import { useHighlighted } from './highlight-context';
 import type { LayoutProps } from './layout';
 import { NodeComponent } from './NodeComponent';
 
@@ -15,6 +16,7 @@ type Level = LayoutConfig<'landscape'>['strips'][number]['group'][number];
  */
 export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: LayoutProps<LayoutConfig<'landscape'>>) {
   const { layout } = region;
+  const highlighted = useHighlighted();
   const landscape = useMemo(() => buildLandscape(graph, region.id, layout), [graph, region.id, layout]);
 
   const breadcrumb = (occurrence: LandscapeOccurrence, levels: readonly Level[]) => {
@@ -67,11 +69,26 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
     // Containers alternate direction with depth; a container of nodes wraps them.
     const inner: Orientation = direction === 'horizontal' ? 'vertical' : 'horizontal';
     const holdsNodes = isLeaf(occurrence.level + 1);
+    const nodeHighlighted =
+      highlighted && occurrence.item.kind === 'node' ? highlighted.has(occurrence.item.node.id) : undefined;
+    // Never apply opacity to the container itself, or highlighted children inside it would also dim.
+    const containerBorder =
+      nodeHighlighted === true
+        ? repeat
+          ? 'mv:border-dashed mv:border-accent'
+          : 'mv:border-accent'
+        : nodeHighlighted === false
+          ? repeat
+            ? 'mv:border-dashed mv:border-muted/40'
+            : 'mv:border-edge/50'
+          : repeat
+            ? 'mv:border-dashed mv:border-muted/60'
+            : 'mv:border-edge';
     return (
       <li
         key={occurrence.key}
         {...marker}
-        className={`mv:flex mv:flex-col mv:gap-2 mv:rounded-lg mv:border mv:bg-surface mv:p-2 ${repeat ? 'mv:border-dashed mv:border-muted/60' : 'mv:border-edge'}`}
+        className={`mv:flex mv:flex-col mv:gap-2 mv:rounded-lg mv:border mv:bg-surface mv:p-2 ${containerBorder}`}
       >
         {heading(occurrence, levels)}
         <Items direction={holdsNodes ? 'wrap' : inner}>
@@ -247,11 +264,16 @@ function ContainerHeading({
   children?: React.ReactNode;
 }) {
   const select = () => onSelect?.(node);
+  const highlighted = useHighlighted();
+  const isHighlighted = highlighted ? highlighted.has(node.id) : undefined;
+  const highlightClass = isHighlighted === true ? 'mv:text-accent' : isHighlighted === false ? 'mv:opacity-40' : '';
   return (
     // biome-ignore lint/a11y/useSemanticElements: a native button inherits host button styles.
     <div
       role="button"
       tabIndex={0}
+      data-node-id={node.id}
+      data-highlighted={isHighlighted === undefined ? undefined : isHighlighted ? 'true' : 'false'}
       title={`${node.resolvedType}: ${node.title}${repeat ? ' (also shown elsewhere)' : ''}`}
       onClick={select}
       onKeyDown={(e) => {
@@ -260,7 +282,7 @@ function ContainerHeading({
           select();
         }
       }}
-      className="mv:cursor-pointer mv:rounded mv:px-1 mv:hover:text-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent"
+      className={`mv:cursor-pointer mv:rounded mv:px-1 mv:hover:text-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${highlightClass}`}
     >
       <span className="mv:block mv:text-[0.65rem] mv:uppercase mv:tracking-wide mv:text-muted">
         {node.resolvedType}

@@ -7,7 +7,7 @@ npm install structured-context-map-views react react-dom structured-context
 ```
 
 ```tsx
-import { MapView, ParameterControls } from 'structured-context-map-views';
+import { MapView, MapViewControls } from 'structured-context-map-views';
 import 'structured-context-map-views/styles.css';
 
 <MapView definition={definition} graph={graph} values={values} onNodeSelect={(node) => open(node)} />

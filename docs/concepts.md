@@ -46,6 +46,10 @@ A setting the reader can change. A definition declares each parameter once, as a
 
 A validation result attached to a node: a severity, a source (the kind of check, such as `schema`, `hierarchy` or `rule`) and a message. Hosts supply annotations.
 
+## Highlight
+
+Emphasising a subset of nodes (and the connectors between them) while dimming the rest, instead of hiding non-matching nodes. Used when a filter view runs in `highlight` mode; hosts pass the matching node ids to `MapView`.
+
 ## Host
 
 An app that embeds the library: it loads space data and definitions, owns parameter values and decides what selecting a node does. [Architecture](architecture.md#hosts) lists the hosts.

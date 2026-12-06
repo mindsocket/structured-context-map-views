@@ -45,6 +45,8 @@ export type NodesConfig = Region['nodes'];
 export type EdgesConfig = Region['edges'];
 export type Orientation = LayoutConfig<'tree'>['orientation'];
 
+export type FilterViewMode = NonNullable<FilledDefinition['filterView']>['mode'];
+
 /**
  * A validated map view definition. Plain data, so hosts can pass it across a server/browser
  * boundary. Settings in `source` may still be `{ $param }` bindings; {@link resolveRegions}
@@ -57,6 +59,8 @@ export type MapViewDefinition = {
   description?: string;
   /** `$id` of the schema whose spaces this map view applies to; unset: every schema. */
   schema?: string;
+  /** Named filter view from the schema or space config for interactive filtering or highlighting. */
+  filterView?: NonNullable<FilledDefinition['filterView']>;
   parameters: Parameter[];
   /** The definition as authored. */
   source: AuthoredDefinition;
@@ -151,6 +155,9 @@ export function parseMapViewDefinition(name: string, text: string): MapViewDefin
     title: source.title ?? source.$id.slice(source.$id.lastIndexOf('/') + 1),
     ...(source.description !== undefined && { description: source.description }),
     ...(source.schema !== undefined && { schema: source.schema }),
+    ...(source.filterView !== undefined && {
+      filterView: { name: source.filterView.name, mode: source.filterView.mode ?? 'filter' },
+    }),
     parameters,
     source,
   };

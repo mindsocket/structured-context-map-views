@@ -43,6 +43,26 @@ export const definitionSchema = {
         'Settings the reader can change. Each is a JSON Schema with a default, bound to settings anywhere in the definition with { "$param": "<name>" }.',
       additionalProperties: { $ref: '#/$defs/parameter' },
     },
+    filterView: {
+      type: 'object',
+      description:
+        "Named filter view from the schema's `$metadata.views` or the space's config that the reader can parameterise to filter or highlight nodes across the map view.",
+      required: ['name'],
+      additionalProperties: false,
+      properties: {
+        name: {
+          type: 'string',
+          minLength: 1,
+          description: "Name of a filter view in the schema's `$metadata.views` or the space's config.",
+        },
+        mode: {
+          type: 'string',
+          enum: ['filter', 'highlight'],
+          default: 'filter',
+          description: 'Initial mode: show only matching nodes, or show all nodes and emphasise matches.',
+        },
+      },
+    },
     regions: {
       type: 'array',
       minItems: 1,

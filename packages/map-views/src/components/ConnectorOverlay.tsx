@@ -1,6 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
+import type { SpaceNode } from 'structured-context/api';
 import type { EdgesConfig, Orientation } from '../core/definition';
 import type { Connector } from '../core/layouts/helpers';
+import { useHighlighted } from './highlight-context';
 
 type Props = {
   connectors: readonly Connector[];
@@ -18,7 +20,19 @@ type Props = {
   routing: Orientation | 'straight';
 };
 
-type Drawn = { key: string; d: string; dashed: boolean; label?: string; at: readonly [number, number] };
+type Drawn = {
+  key: string;
+  d: string;
+  dashed: boolean;
+  dimmed: boolean;
+  label?: string;
+  at: readonly [number, number];
+};
+
+function nodeIdOf(el: HTMLElement): SpaceNode['id'] | undefined {
+  const raw = el.dataset.nodeId ?? el.querySelector<HTMLElement>('[data-node-id]')?.dataset.nodeId;
+  return raw as SpaceNode['id'] | undefined;
+}
 
 /**
  * SVG layer drawing connectors between rendered occurrences.
@@ -30,6 +44,7 @@ type Drawn = { key: string; d: string; dashed: boolean; label?: string; at: read
  */
 export function ConnectorOverlay({ connectors, edges, elements, container, routing }: Props) {
   const [paths, setPaths] = useState<Drawn[]>([]);
+  const highlighted = useHighlighted();
 
   useLayoutEffect(() => {
     if (!container || !edges.show) return;
@@ -38,11 +53,23 @@ export function ConnectorOverlay({ connectors, edges, elements, container, routi
       const origin = container.getBoundingClientRect();
       const paths: Drawn[] = [];
       for (const { from, to, field, lane = 0, dashed = false } of connectors) {
-        const a = elements.get(from)?.getBoundingClientRect();
-        const b = elements.get(to)?.getBoundingClientRect();
-        if (!a || !b) continue;
+        const aEl = elements.get(from);
+        const bEl = elements.get(to);
+        if (!aEl || !bEl) continue;
+        const a = aEl.getBoundingClientRect();
+        const b = bEl.getBoundingClientRect();
         const [d, at] = routing === 'straight' ? line(a, b, origin, lane) : connector(a, b, origin, routing);
-        paths.push({ key: `${from}→${to}${field ?? ''}`, d, dashed, label: edges.labels ? field : undefined, at });
+        const fromId = nodeIdOf(aEl);
+        const toId = nodeIdOf(bEl);
+        const dimmed = highlighted ? !(fromId && toId && highlighted.has(fromId) && highlighted.has(toId)) : false;
+        paths.push({
+          key: `${from}→${to}${field ?? ''}`,
+          d,
+          dashed,
+          dimmed,
+          label: edges.labels ? field : undefined,
+          at,
+        });
       }
       setPaths(paths);
     };
@@ -52,7 +79,7 @@ export function ConnectorOverlay({ connectors, edges, elements, container, routi
     observer.observe(container);
     for (const element of elements.values()) observer.observe(element);
     return () => observer.disconnect();
-  }, [connectors, edges.show, edges.labels, elements, container, routing]);
+  }, [connectors, edges.show, edges.labels, elements, container, routing, highlighted]);
 
   if (!edges.show) return null;
 
@@ -61,16 +88,16 @@ export function ConnectorOverlay({ connectors, edges, elements, container, routi
       aria-hidden="true"
       className="mv:pointer-events-none mv:absolute mv:inset-0 mv:h-full mv:w-full mv:overflow-visible"
     >
-      {paths.map(({ key, d, dashed }) => (
+      {paths.map(({ key, d, dashed, dimmed }) => (
         <path
           key={key}
           d={d}
-          className={`mv:fill-none ${dashed ? 'mv:stroke-accent/60' : 'mv:stroke-muted/50'}`}
+          className={`mv:fill-none ${dashed ? 'mv:stroke-accent/60' : 'mv:stroke-muted/50'} ${dimmed ? 'mv:opacity-20' : ''}`}
           strokeWidth={1.5}
           strokeDasharray={dashed ? '4 3' : undefined}
         />
       ))}
-      {paths.map(({ key, label, at }) =>
+      {paths.map(({ key, label, at, dimmed }) =>
         label ? (
           <text
             key={`${key}:label`}
@@ -81,7 +108,7 @@ export function ConnectorOverlay({ connectors, edges, elements, container, routi
             // The surface-coloured outline keeps the text legible over the line it labels.
             paintOrder="stroke"
             strokeWidth={4}
-            className="mv:fill-muted mv:stroke-surface mv:text-[10px]"
+            className={`mv:fill-muted mv:stroke-surface mv:text-[10px] ${dimmed ? 'mv:opacity-20' : ''}`}
           >
             {label}
           </text>

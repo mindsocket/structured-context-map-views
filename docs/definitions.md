@@ -34,6 +34,7 @@ A map view definition is a JSON5 file. Its format is a set of JSON Schemas publi
 | `regions` | yes | Parts of the map view (at least one; only the first is rendered) |
 | `title` | | Display name. Defaults to the last segment of the `$id` |
 | `description` | | |
+| `filterView` | | Named filter view from the schema's `$metadata.views` or the space's config (`{ name, mode?: 'filter' \| 'highlight' }`) for interactive filtering or highlighting across the map view. `mode` defaults to `'filter'` and is switchable by the reader |
 | `parameters` | | Settings the reader can change (below) |
 
 ## Regions

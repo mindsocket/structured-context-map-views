@@ -18,10 +18,11 @@ bun add ./structured-context-map-views-*.tgz react react-dom structured-context 
 
 cat >consumer.tsx <<'EOF2'
 import {
+  FilterViewControls,
   MapView,
+  MapViewControls,
   type MapViewDefinition,
   mapViewsForSchema,
-  ParameterControls,
   type ParameterValues,
   parseMapViewDefinition,
   selectionFilter,
@@ -36,7 +37,7 @@ const [definition] = mapViewsForSchema(definitions, 'sctx://core/strategy_genera
 parseMapViewDefinition('inline', '{}');
 export const element = (
   <>
-    <ParameterControls definition={definition!} values={values} onChange={() => {}} />
+    <MapViewControls definition={definition!} values={values} onChange={() => {}} />
     <MapView definition={definition!} graph={graph} values={values} onNodeSelect={() => {}} />
   </>
 );

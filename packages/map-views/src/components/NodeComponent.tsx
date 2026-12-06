@@ -2,6 +2,7 @@ import type { SpaceNode } from 'structured-context/api';
 import { type NodeAnnotation, type Severity, worstSeverity } from '../core/annotations';
 import type { NodesConfig } from '../core/definition';
 import { useAnnotations } from './annotations-context';
+import { useHighlighted } from './highlight-context';
 
 type Props = {
   node: SpaceNode;
@@ -19,6 +20,8 @@ type Props = {
 export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
   const select = () => onSelect?.(node);
   const annotations = useAnnotations().get(node.id);
+  const highlighted = useHighlighted();
+  const isHighlighted = highlighted ? highlighted.has(node.id) : undefined;
   const label = `${node.resolvedType}: ${node.title}${repeat ? ' (shown in full elsewhere)' : ''}${annotationsLabel(annotations)}`;
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -26,7 +29,19 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
       select();
     }
   };
-  const border = repeat ? 'mv:border-dashed mv:border-muted/60 mv:opacity-75' : 'mv:border-edge';
+  const border =
+    isHighlighted === true
+      ? repeat
+        ? 'mv:border-dashed mv:border-accent mv:ring-1 mv:ring-accent/40'
+        : 'mv:border-accent mv:ring-1 mv:ring-accent/40'
+      : isHighlighted === false
+        ? repeat
+          ? 'mv:border-dashed mv:border-muted/60 mv:opacity-35'
+          : 'mv:border-edge mv:opacity-35'
+        : repeat
+          ? 'mv:border-dashed mv:border-muted/60 mv:opacity-75'
+          : 'mv:border-edge';
+  const highlightAttr = isHighlighted === undefined ? undefined : isHighlighted ? 'true' : 'false';
 
   if (nodes.style === 'shape') {
     // 24px: the minimum target size for pointer input (WCAG 2.2 AA). The type's initial is the
@@ -38,6 +53,7 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
         tabIndex={0}
         title={label}
         data-node-id={node.id}
+        data-highlighted={highlightAttr}
         onClick={select}
         onKeyDown={onKeyDown}
         aria-label={label}
@@ -60,6 +76,7 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
       tabIndex={0}
       title={label}
       data-node-id={node.id}
+      data-highlighted={highlightAttr}
       onClick={select}
       onKeyDown={onKeyDown}
       className={`mv:relative mv:w-44 mv:cursor-pointer mv:rounded-md mv:border mv:bg-card mv:px-2.5 mv:py-1.5 mv:text-left mv:shadow-sm mv:hover:border-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${border}`}
