@@ -1,7 +1,8 @@
 /*
  * map-views styles. No preflight (hosts own their resets); utilities and theme variables are
  * prefixed `mv` so they can't collide with host styles. Hosts theme map views by overriding the
- * --mv-color-* variables, e.g. mapping them onto Obsidian's theme variables.
+ * `--mv-*` variables, e.g. mapping them onto Obsidian's theme variables, or targeting
+ * `data-mv-part` and state attributes.
  *
  * Utilities are deliberately not in a cascade layer: unlayered host CSS beats every layer
  * whatever its specificity, so element rules like Obsidian's `button { ... }` would override
@@ -23,38 +24,44 @@
   --color-info: #0969da;
 }
 
-/*
- * Repeat and highlight states use `data-*` attributes so hosts can override either the CSS
- * variables or the selectors directly. Highlight rules follow repeat rules so highlight and dim
- * states win on repeated occurrences.
- */
-[data-repeat] {
+/* Highlight rules follow repeat rules so highlight and dim states win on repeated occurrences. */
+[data-mv-part="node"][data-node-style="card"] {
+  width: var(--mv-node-width, 11rem);
+  border-radius: var(--mv-radius, 0.375rem);
+}
+
+[data-mv-part="container"] {
+  border-radius: calc(var(--mv-radius, 0.375rem) + 0.125rem);
+}
+
+[data-mv-part="node"][data-repeat],
+[data-mv-part="container"][data-repeat] {
   border-style: dashed;
   border-color: color-mix(in srgb, var(--mv-color-muted) 60%, transparent);
 }
 
-[data-node-id][data-repeat] {
-  opacity: 0.75;
+[data-mv-part="node"][data-repeat] {
+  opacity: var(--mv-repeat-opacity, 0.75);
 }
 
-[data-highlighted="false"] {
+[data-highlighted="false"]:not([data-mv-part="container"]) {
   opacity: var(--mv-dim-opacity, 0.35);
 }
 
-[data-node-id][data-highlighted="true"]:not([data-highlighted-heading]) {
+[data-mv-part="node"][data-highlighted="true"] {
   border-color: var(--mv-color-highlight, var(--mv-color-accent));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--mv-color-highlight, var(--mv-color-accent)) 40%, transparent);
   opacity: 1;
 }
 
-[data-highlighted-container="true"] {
+[data-mv-part="container"][data-highlighted="true"] {
   border-color: var(--mv-color-highlight, var(--mv-color-accent));
 }
 
-[data-highlighted-container="false"] {
+[data-mv-part="container"][data-highlighted="false"] {
   border-color: color-mix(in srgb, var(--mv-color-edge) 50%, transparent);
 }
 
-[data-highlighted-heading][data-highlighted="true"] {
+[data-mv-part="container-heading"][data-highlighted="true"] {
   color: var(--mv-color-highlight, var(--mv-color-accent));
 }

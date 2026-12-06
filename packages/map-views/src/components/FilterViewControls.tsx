@@ -90,6 +90,7 @@ function ModeToggle({ mode, onChange }: { mode: FilterViewMode; onChange: (mode:
     <div
       role="radiogroup"
       aria-label="Filter view mode"
+      data-mv-part="mode-toggle"
       className="mv:inline-flex mv:overflow-hidden mv:rounded mv:border mv:border-edge mv:bg-surface mv:text-xs"
     >
       {options.map((opt) => {
@@ -99,6 +100,8 @@ function ModeToggle({ mode, onChange }: { mode: FilterViewMode; onChange: (mode:
             key={opt.value}
             role="radio"
             aria-checked={active}
+            data-mv-part="mode-option"
+            data-active={active ? '' : undefined}
             onActivate={() => onChange(opt.value)}
             className={`mv:px-2 mv:py-1 mv:select-none ${
               active ? 'mv:bg-accent/15 mv:font-medium mv:text-accent' : 'mv:text-muted mv:hover:text-ink'

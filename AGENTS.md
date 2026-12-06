@@ -71,4 +71,4 @@ Docs describe what the code does now. Decision history, plans and how things use
 
 ## Styling
 
-Utilities are Tailwind with the `mv` prefix and no preflight, and deliberately unlayered. Avoid native elements that hosts style globally (e.g. `<button>`; cards are `div role="button"`). Hosts theme through the `--mv-color-*` variables.
+Utilities are Tailwind with the `mv` prefix and no preflight, and deliberately unlayered. Avoid native elements that hosts style globally (e.g. `<button>`; cards are `div role="button"`). Hosts theme through `--mv-*` CSS variables and `data-mv-part` / state attribute selectors.

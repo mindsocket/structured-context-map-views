@@ -65,7 +65,7 @@ export function MapView({
   return (
     <AnnotationsContext.Provider value={visibleAnnotations}>
       <HighlightContext.Provider value={highlighted}>
-        <div className="mv:h-full mv:w-full mv:overflow-auto mv:bg-surface mv:text-ink">
+        <div data-mv-part="canvas" className="mv:h-full mv:w-full mv:overflow-auto mv:bg-surface mv:text-ink">
           <Layout
             graph={graph}
             region={region}
