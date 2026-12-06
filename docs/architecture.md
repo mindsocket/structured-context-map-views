@@ -37,6 +37,8 @@ Hosts pass the library structured-context's `SpaceGraph`: nodes keyed by id, the
 
 Hosts can also pass validation results as an `AnnotationIndex` (`core/annotations.ts`): results by node id, built by `annotationsFrom` from structured-context's validation issues. `MapView` narrows it by the region's `nodes.validation` and `nodes.validationSources` and provides the result to node components through React context, so layouts don't thread it through. Every layout draws nodes with `NodeComponent`, which draws the badge.
 
+Highlight mode follows the same pattern: hosts pass `highlighted` (a set of node ids) to `MapView`, which provides it through React context. Cards, shapes, and landscape container headings emphasise matching nodes and dim non-matching surfaces without applying opacity to containers (so highlighted children inside a dimmed container stay bright). Connectors stay bright only when both endpoints are highlighted.
+
 ## Projections
 
 A layout has up to three parts:

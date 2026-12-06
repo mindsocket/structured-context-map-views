@@ -18,4 +18,13 @@ describe('node components', () => {
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) expect(graph.nodes.has(id as SpaceNode['id'])).toBe(true);
   });
+
+  test('marks highlighted and dimmed cards when highlighted is passed', () => {
+    const firstId = graph.nodes.keys().next().value as SpaceNode['id'];
+    const html = renderToStaticMarkup(
+      createElement(MapView, { definition: definition!, graph, values: {}, highlighted: new Set([firstId]) }),
+    );
+    expect(html).toContain('data-highlighted="true"');
+    expect(html).toContain('data-highlighted="false"');
+  });
 });

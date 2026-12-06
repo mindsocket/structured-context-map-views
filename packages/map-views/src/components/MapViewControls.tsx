@@ -10,10 +10,10 @@ type Props = {
 };
 
 /**
- * Default layout for a map view's parameter controls: a wrapping row. Hosts wanting their own layout
- * use `useParameterControls` with `ParameterInput` (or the typed inputs) instead.
+ * Default layout for a map view definition's parameter controls: a wrapping row. Hosts wanting
+ * their own layout use `useParameterControls` with `ParameterInput` (or the typed inputs) instead.
  */
-export function ParameterControls({ definition, values, onChange }: Props) {
+export function MapViewControls({ definition, values, onChange }: Props) {
   const controls = useParameterControls(definition, values, onChange);
   if (controls.length === 0) return null;
   return (

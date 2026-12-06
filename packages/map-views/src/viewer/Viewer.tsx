@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type SpaceGraph, type SpaceNode, spaceGraphFrom } from 'structured-context/browser';
 import { MapView } from '../components/MapView';
-import { ParameterControls } from '../components/ParameterControls';
+import { MapViewControls } from '../components/MapViewControls';
 import { annotationsFrom } from '../core/annotations';
 import type { MapViewDefinition, ParameterValues } from '../core/definition';
 import type { SpaceSnapshot } from '../core/space-snapshot';
@@ -71,13 +71,14 @@ export function Viewer({ spaces, cardLabel }: ViewerProps) {
             ))}
           </select>
         )}
-        <ParameterControls
+        <MapViewControls
           definition={definition}
           values={values}
           onChange={(name, value) => setValues((prev) => ({ ...prev, [name]: value }))}
         />
       </header>
       <div className="viewer-body">
+        {/* PROTOTYPE: static viewer does not evaluate `select.filter` or `filterView` yet (#55). */}
         <div className="viewer-map" ref={mapRef}>
           <MapView
             definition={definition}

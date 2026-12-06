@@ -12,14 +12,15 @@ The library is pre-1.0: its exports may change between minor versions.
 ## Rendering a map view
 
 ```tsx
-import { MapView, ParameterControls } from 'structured-context-map-views';
+import { FilterViewControls, MapView, MapViewControls } from 'structured-context-map-views';
 import 'structured-context-map-views/styles.css';
 
-<ParameterControls definition={definition} values={values} onChange={(name, value) => setValues({ ...values, [name]: value })} />
-<MapView definition={definition} graph={graph} values={values} onNodeSelect={(node) => open(node)} />
+<MapViewControls definition={definition} values={values} onChange={(name, value) => setValues({ ...values, [name]: value })} />
+<FilterViewControls parameters={filterParameters} values={filterValues} mode={filterMode} onChange={setFilterValue} onModeChange={setFilterMode} />
+<MapView definition={definition} graph={graph} values={values} highlighted={highlighted} onNodeSelect={(node) => open(node)} />
 ```
 
-`graph` is a structured-context `SpaceGraph` (see [Data](#data)); `values` and the controls' `onChange` belong to the host. Pass `annotations` to show validation results (see [Validation results](#validation-results)). `focus` and `onFocusChange` set and follow the [focus](concepts.md#focus), for layouts arranged around one node.
+`graph` is a structured-context `SpaceGraph` (see [Data](#data)); `values` and the controls' `onChange` belong to the host. Pass `annotations` to show validation results (see [Validation results](#validation-results)), and `highlighted` to emphasise matching nodes while dimming the rest. `focus` and `onFocusChange` set and follow the [focus](concepts.md#focus), for layouts arranged around one node.
 
 A host that lays out the controls itself builds them from `useParameterControls` and `ParameterInput`.
 
@@ -43,7 +44,7 @@ Publish `dist/artifact.html`, unedited, as a Claude artifact declaring the `db` 
 
 ## Rendering to an HTML file
 
-`sctx-map-views` is a structured-context plugin. Name it in a space's `plugins`, or put it in the config root's plugins folder, and `sctx render <space> map-views.html -o map.html` writes one HTML file with the page, its scripts and the space's data inlined. Validation takes the `-d` options `semantic`, `depth`, `ruleFilter` (comma-separated) and `includeGated`.
+`sctx-map-views` is a structured-context plugin. Name it in a space's `plugins`, or put it in the config root's plugins folder, and `sctx render <space> map-views.html -o map.html` writes one HTML file with the page, its scripts and the space's data inlined. Validation takes the `-d` options `semantic`, `depth`, `ruleFilter` (comma-separated) and `includeGated`. The static page and Claude artifact viewer do not yet evaluate `select.filter` or `filterView`.
 
 ## Validation results
 
