@@ -3,6 +3,7 @@ import type { SpaceNode } from 'structured-context/api';
 import type { LayoutConfig } from '../core/definition';
 import { buildNeighbourhood, type Neighbour } from '../core/layouts/neighbourhood/projection';
 import { ConnectorOverlay } from './ConnectorOverlay';
+import { useHighlighted } from './highlight-context';
 import { type LayoutProps, useOccurrenceElements } from './layout';
 import { NodeComponent } from './NodeComponent';
 
@@ -23,6 +24,7 @@ export function NeighbourhoodLayout({
   onFocusChange,
 }: LayoutProps<LayoutConfig<'neighbourhood'>>) {
   const [picked, setPicked] = useState<{ from: SpaceNode['id'] | undefined; id: SpaceNode['id'] }>();
+  const highlighted = useHighlighted();
   // A focus the host sets later wins over the reader's earlier pick.
   const focusId = picked && picked.from === focus ? picked.id : focus;
   const neighbourhood = useMemo(
@@ -75,7 +77,7 @@ export function NeighbourhoodLayout({
       </div>
       <div className="mv:flex mv:items-center mv:gap-24">
         {zone(right, side(right))}
-        {zone(siblings, side(siblings), 'mv:opacity-70')}
+        {zone(siblings, side(siblings), highlighted ? '' : 'mv:opacity-70')}
       </div>
       <div className="mv:col-start-2 mv:justify-self-center">{zone(below, ACROSS)}</div>
       <ConnectorOverlay

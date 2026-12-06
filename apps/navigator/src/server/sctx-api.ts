@@ -45,10 +45,11 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   }
   const filterMode = rawMode ?? undefined;
 
-  const filterParams: Record<string, string[]> = {};
+  const filterParams: Record<string, string[]> = Object.create(null);
   for (const [key, value] of url.searchParams) {
     if (!key.startsWith('fp.')) continue;
     const paramName = key.slice(3);
+    if (!paramName) continue;
     const list = filterParams[paramName];
     if (list) list.push(value);
     else filterParams[paramName] = [value];

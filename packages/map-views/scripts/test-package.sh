@@ -38,6 +38,7 @@ parseMapViewDefinition('inline', '{}');
 export const element = (
   <>
     <MapViewControls definition={definition!} values={values} onChange={() => {}} />
+    <FilterViewControls parameters={[]} values={{}} mode="filter" onChange={() => {}} onModeChange={() => {}} />
     <MapView definition={definition!} graph={graph} values={values} onNodeSelect={() => {}} />
   </>
 );

@@ -36,7 +36,7 @@ export async function loadSpace(
 
   if (options.filterView) {
     filterParameters = resolveFilterViewParameters(context, options.filterView, fullGraph);
-    const hasSelectedParams = Object.values(options.filterParams ?? {}).some((vals) => vals.length > 0);
+    const hasSelectedParams = filterParameters.some((param) => (options.filterParams?.[param.name]?.length ?? 0) > 0);
     // In highlight mode, leave the map unhighlighted until at least one declared parameter is set.
     skipHighlight = mode === 'highlight' && filterParameters.length > 0 && !hasSelectedParams;
     if (!skipHighlight) {
