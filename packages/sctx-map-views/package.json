@@ -1,6 +1,6 @@
 {
   "name": "sctx-map-views",
-  "version": "0.7.4",
+  "version": "0.8.0",
   "description": "structured-context render plugin: a space's map views as one self-contained interactive HTML file.",
   "license": "MIT",
   "type": "module",
