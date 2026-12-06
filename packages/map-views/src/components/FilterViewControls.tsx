@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { resolveFilterViewParameters } from 'structured-context/api';
 import type { FilterViewMode } from '../core/definition';
-import { MultiSelectDropdown, SelectControl } from './ControlPrimitives';
+import { ActionSurface, MultiSelectDropdown, SelectControl, ToolbarRow } from './ControlPrimitives';
 
 export type FilterParameterSpec = ReturnType<typeof resolveFilterViewParameters>[number];
 
@@ -55,7 +55,7 @@ export function FilterViewControls({
   if (!showSelector && !active) return null;
 
   return (
-    <div className="mv:flex mv:flex-wrap mv:items-center mv:gap-x-3 mv:gap-y-2 mv:text-sm">
+    <ToolbarRow>
       {showSelector && onViewChange && (
         <div className="mv:flex mv:items-center mv:gap-1.5">
           <SelectControl
@@ -77,7 +77,7 @@ export function FilterViewControls({
           />
         ))}
       {active && <ModeToggle mode={mode} onChange={onModeChange} />}
-    </div>
+    </ToolbarRow>
   );
 }
 
@@ -95,25 +95,17 @@ function ModeToggle({ mode, onChange }: { mode: FilterViewMode; onChange: (mode:
       {options.map((opt) => {
         const active = mode === opt.value;
         return (
-          // biome-ignore lint/a11y/useSemanticElements: native buttons inherit host button styles.
-          <div
+          <ActionSurface
             key={opt.value}
             role="radio"
             aria-checked={active}
-            tabIndex={0}
-            onClick={() => onChange(opt.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onChange(opt.value);
-              }
-            }}
-            className={`mv:cursor-pointer mv:px-2 mv:py-1 mv:select-none mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${
+            onActivate={() => onChange(opt.value)}
+            className={`mv:px-2 mv:py-1 mv:select-none ${
               active ? 'mv:bg-accent/15 mv:font-medium mv:text-accent' : 'mv:text-muted mv:hover:text-ink'
             }`}
           >
             {opt.label}
-          </div>
+          </ActionSurface>
         );
       })}
     </div>

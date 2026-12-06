@@ -4,7 +4,7 @@ import { buildXYPlot } from '../core/layouts/xy/projection';
 import { ConnectorOverlay } from './ConnectorOverlay';
 import { highlightAttr, useHighlighted } from './highlight-context';
 import { type LayoutProps, useOccurrenceElements } from './layout';
-import { NodeComponent } from './NodeComponent';
+import { NodeComponent, ShapeLabel } from './NodeComponent';
 
 /**
  * Nodes positioned by two numeric fields, with straight connectors between them. Positions are
@@ -45,14 +45,7 @@ export function XYLayout({ graph, region, instanceId, onNodeSelect }: LayoutProp
                 <div ref={register(point.key)}>
                   <NodeComponent node={point.node} repeat={false} nodes={region.nodes} onSelect={onNodeSelect} />
                 </div>
-                {shape && (
-                  <span
-                    data-highlighted={highlightAttr(highlighted, point.node.id)}
-                    className="mv:whitespace-nowrap mv:rounded mv:bg-surface/80 mv:px-0.5 mv:text-xs"
-                  >
-                    {point.node.title}
-                  </span>
-                )}
+                {shape && <ShapeLabel node={point.node} />}
               </div>
             ))}
           </div>

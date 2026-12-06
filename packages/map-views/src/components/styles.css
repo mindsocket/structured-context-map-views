@@ -24,9 +24,19 @@
 }
 
 /*
- * Highlight state uses `data-highlighted*` attributes so hosts can override either the
- * CSS variables or the selectors directly.
+ * Repeat and highlight states use `data-*` attributes so hosts can override either the CSS
+ * variables or the selectors directly. Highlight rules follow repeat rules so highlight and dim
+ * states win on repeated occurrences.
  */
+[data-repeat] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--mv-color-muted) 60%, transparent);
+}
+
+[data-node-id][data-repeat] {
+  opacity: 0.75;
+}
+
 [data-highlighted="false"] {
   opacity: var(--mv-dim-opacity, 0.35);
 }

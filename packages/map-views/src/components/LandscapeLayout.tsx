@@ -2,9 +2,10 @@ import { useMemo } from 'react';
 import type { SpaceNode } from 'structured-context/api';
 import type { LayoutConfig, Orientation } from '../core/definition';
 import { buildLandscape, type LandscapeGroup, type LandscapeOccurrence } from '../core/layouts/landscape/projection';
+import { ActionSurface } from './ControlPrimitives';
 import { highlightAttr, useHighlighted } from './highlight-context';
 import type { LayoutProps } from './layout';
-import { NodeComponent } from './NodeComponent';
+import { NodeComponent, NodeEyebrow } from './NodeComponent';
 
 type Level = LayoutConfig<'landscape'>['strips'][number]['group'][number];
 
@@ -79,13 +80,13 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
     const containerHighlight =
       occurrence.item.kind === 'node' ? highlightAttr(highlighted, occurrence.item.node.id) : undefined;
     // Never apply opacity to the container itself, or highlighted children inside it would also dim.
-    const containerBorder = repeat ? 'mv:border-dashed mv:border-muted/60' : 'mv:border-edge';
     return (
       <li
         key={occurrence.key}
         {...marker}
+        data-repeat={repeat ? '' : undefined}
         data-highlighted-container={containerHighlight}
-        className={`mv:flex mv:flex-col mv:gap-2 mv:rounded-lg mv:border mv:bg-surface mv:p-2 ${containerBorder}`}
+        className="mv:flex mv:flex-col mv:gap-2 mv:rounded-lg mv:border mv:border-edge mv:bg-surface mv:p-2"
       >
         {heading(occurrence, levels)}
         <Items direction={holdsNodes ? 'wrap' : inner}>
@@ -263,30 +264,18 @@ function ContainerHeading({
   const select = () => onSelect?.(node);
   const highlighted = highlightAttr(useHighlighted(), node.id);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a native button inherits host button styles.
-    <div
-      role="button"
-      tabIndex={0}
+    <ActionSurface
       data-node-id={node.id}
       data-highlighted-heading=""
       data-highlighted={highlighted}
       title={`${node.resolvedType}: ${node.title}${repeat ? ' (also shown elsewhere)' : ''}`}
-      onClick={select}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          select();
-        }
-      }}
-      className="mv:cursor-pointer mv:rounded mv:px-1 mv:hover:text-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent"
+      onActivate={select}
+      className="mv:rounded mv:px-1 mv:hover:text-accent"
     >
-      <span className="mv:block mv:text-[0.65rem] mv:uppercase mv:tracking-wide mv:text-muted">
-        {node.resolvedType}
-        {repeat && ' · repeat'}
-      </span>
+      <NodeEyebrow type={node.resolvedType} repeat={repeat} />
       <span className="mv:block mv:text-sm mv:font-semibold mv:leading-snug">{node.title}</span>
       {children}
-    </div>
+    </ActionSurface>
   );
 }
 

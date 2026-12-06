@@ -2,6 +2,7 @@ import type { SpaceNode } from 'structured-context/api';
 import { type NodeAnnotation, type Severity, worstSeverity } from '../core/annotations';
 import type { NodesConfig } from '../core/definition';
 import { useAnnotations } from './annotations-context';
+import { ActionSurface } from './ControlPrimitives';
 import { highlightAttr, useHighlighted } from './highlight-context';
 
 type Props = {
@@ -12,43 +13,30 @@ type Props = {
   onSelect?: (node: SpaceNode) => void;
 };
 
-/**
- * A clickable node, drawn as a card (title plus selected fields) or a compact shape with a
- * tooltip. Deliberately a `div` with button semantics rather than a `<button>`: hosts style
- * native form controls globally (Obsidian fixes button height and disables wrapping).
- */
+/** A clickable node, drawn as a card (title plus selected fields) or a compact shape with a tooltip. */
 export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
   const select = () => onSelect?.(node);
   const annotations = useAnnotations().get(node.id);
   const highlighted = highlightAttr(useHighlighted(), node.id);
   const label = `${node.resolvedType}: ${node.title}${repeat ? ' (shown in full elsewhere)' : ''}${annotationsLabel(annotations)}`;
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      select();
-    }
-  };
-  const border = repeat ? 'mv:border-dashed mv:border-muted/60 mv:opacity-75' : 'mv:border-edge';
+  const repeatAttr = repeat ? '' : undefined;
 
   if (nodes.style === 'shape') {
     // 24px: the minimum target size for pointer input (WCAG 2.2 AA). The type's initial is the
     // visible cue; the full type and title are in the tooltip and accessible name.
     return (
-      // biome-ignore lint/a11y/useSemanticElements: a native button inherits host button styles.
-      <div
-        role="button"
-        tabIndex={0}
+      <ActionSurface
         title={label}
         data-node-id={node.id}
+        data-repeat={repeatAttr}
         data-highlighted={highlighted}
-        onClick={select}
-        onKeyDown={onKeyDown}
+        onActivate={select}
         aria-label={label}
-        className={`mv:relative mv:flex mv:size-6 mv:cursor-pointer mv:items-center mv:justify-center mv:rounded-full mv:border-2 mv:bg-card mv:text-[0.65rem] mv:font-semibold mv:uppercase mv:text-muted mv:hover:border-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${border}`}
+        className="mv:relative mv:flex mv:size-6 mv:items-center mv:justify-center mv:rounded-full mv:border-2 mv:border-edge mv:bg-card mv:text-[0.65rem] mv:font-semibold mv:uppercase mv:text-muted mv:hover:border-accent"
       >
         <span aria-hidden="true">{node.resolvedType.charAt(0)}</span>
         <AnnotationBadge annotations={annotations} />
-      </div>
+      </ActionSurface>
     );
   }
 
@@ -57,21 +45,15 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
     .filter(([, value]) => value !== undefined);
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a native button inherits host button styles.
-    <div
-      role="button"
-      tabIndex={0}
+    <ActionSurface
       title={label}
       data-node-id={node.id}
+      data-repeat={repeatAttr}
       data-highlighted={highlighted}
-      onClick={select}
-      onKeyDown={onKeyDown}
-      className={`mv:relative mv:w-44 mv:cursor-pointer mv:rounded-md mv:border mv:bg-card mv:px-2.5 mv:py-1.5 mv:text-left mv:shadow-sm mv:hover:border-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${border}`}
+      onActivate={select}
+      className="mv:relative mv:w-44 mv:rounded-md mv:border mv:border-edge mv:bg-card mv:px-2.5 mv:py-1.5 mv:text-left mv:shadow-sm mv:hover:border-accent"
     >
-      <span className="mv:block mv:text-[0.65rem] mv:uppercase mv:tracking-wide mv:text-muted">
-        {node.resolvedType}
-        {repeat && ' · repeat'}
-      </span>
+      <NodeEyebrow type={node.resolvedType} repeat={repeat} />
       <span className="mv:block mv:text-sm mv:leading-snug">{node.title}</span>
       {fields.length > 0 && (
         <dl className="mv:m-0 mv:mt-1 mv:text-xs mv:text-muted">
@@ -84,7 +66,29 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
         </dl>
       )}
       <AnnotationBadge annotations={annotations} />
-    </div>
+    </ActionSurface>
+  );
+}
+
+/** Uppercase node type header. */
+export function NodeEyebrow({ type, repeat }: { type: string; repeat: boolean }) {
+  return (
+    <span className="mv:block mv:text-[0.65rem] mv:uppercase mv:tracking-wide mv:text-muted">
+      {type}
+      {repeat && ' · repeat'}
+    </span>
+  );
+}
+
+/** Compact title label drawn beside a node in `shape` style. */
+export function ShapeLabel({ node }: { node: SpaceNode }) {
+  return (
+    <span
+      data-highlighted={highlightAttr(useHighlighted(), node.id)}
+      className="mv:whitespace-nowrap mv:rounded mv:bg-surface/80 mv:px-0.5 mv:text-xs"
+    >
+      {node.title}
+    </span>
   );
 }
 
