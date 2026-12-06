@@ -4,6 +4,7 @@ import type { SpaceGraph } from 'structured-context/api';
 import type { LayoutConfig } from '../core/definition';
 import { assignLanes, type Connector, edgesWithin, isHierarchyEdge, occurrenceKey } from '../core/layouts/helpers';
 import { ConnectorOverlay } from './ConnectorOverlay';
+import { useHighlighted } from './highlight-context';
 import { type LayoutProps, useOccurrenceElements } from './layout';
 import { NodeComponent } from './NodeComponent';
 
@@ -25,6 +26,7 @@ const LOOSE_PER_ROW = 4;
  */
 export function GraphLayout({ graph, region, instanceId, onNodeSelect }: LayoutProps<LayoutConfig<'graph'>>) {
   const shape = region.nodes.style === 'shape';
+  const highlighted = useHighlighted();
   const plot = useMemo(
     () => settle(graph, region.id, region.layout.edgeFields, shape ? SHAPE_ROOM : CARD_ROOM),
     [graph, region.id, region.layout.edgeFields, shape],
@@ -57,7 +59,13 @@ export function GraphLayout({ graph, region, instanceId, onNodeSelect }: LayoutP
             <NodeComponent node={node} repeat={false} nodes={region.nodes} onSelect={onNodeSelect} />
           </div>
           {shape && (
-            <span className="mv:whitespace-nowrap mv:rounded mv:bg-surface/80 mv:px-0.5 mv:text-xs">{node.title}</span>
+            <span
+              className={`mv:whitespace-nowrap mv:rounded mv:bg-surface/80 mv:px-0.5 mv:text-xs ${
+                highlighted && !highlighted.has(node.id) ? 'mv:opacity-35' : ''
+              }`}
+            >
+              {node.title}
+            </span>
           )}
         </div>
       ))}

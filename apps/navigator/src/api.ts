@@ -1,19 +1,11 @@
 import type { SpaceGraph, SpaceNode } from 'structured-context/api';
 import { spaceGraphFrom } from 'structured-context/browser';
-import type {
-  FilterParameterSpec,
-  FilterParameterValues,
-  FilterViewMode,
-  ValidationInput,
-} from 'structured-context-map-views';
+import type { FilterParameterValues, FilterViewMode, ValidationInput } from 'structured-context-map-views';
 import type { SpaceResponse } from './space-response';
 
-export type Space = {
-  schemaId: string | undefined;
+export type Space = Omit<SpaceResponse, 'graph' | 'highlighted'> & {
   graph: SpaceGraph;
   highlighted?: ReadonlySet<SpaceNode['id']>;
-  filterParameters?: FilterParameterSpec[];
-  availableFilterViews?: string[];
 };
 
 /** A readable message for anything thrown: `String(error)` would prefix it with "Error: ". */
@@ -43,7 +35,7 @@ export const fetchValidation = (url: string) => fetchJson<ValidationInput>(url);
 
 export const validationUrl = (name: string) => `/api/validation?space=${encodeURIComponent(name)}`;
 
-export type SpaceUrlOptions = {
+type SpaceUrlOptions = {
   filter?: string;
   filterView?: string;
   filterMode?: FilterViewMode;
