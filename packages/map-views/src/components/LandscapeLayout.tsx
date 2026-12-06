@@ -19,13 +19,15 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
   const highlighted = useHighlighted();
   const landscape = useMemo(() => buildLandscape(graph, region.id, layout), [graph, region.id, layout]);
 
-  const breadcrumb = (occurrence: LandscapeOccurrence, levels: readonly Level[]) => {
+  const breadcrumb = (occurrence: LandscapeOccurrence, levels: readonly Level[], dimmed = false) => {
     const level = levels[occurrence.level];
     if (!level || !('type' in level) || level.intermediate !== 'breadcrumb') return null;
     const steps = occurrence.via.filter((step) => step.nodes.length > 0);
     if (steps.length === 0) return null;
     return (
-      <span className="mv:block mv:max-w-44 mv:text-[0.65rem] mv:leading-tight mv:text-muted">
+      <span
+        className={`mv:block mv:max-w-44 mv:text-[0.65rem] mv:leading-tight mv:text-muted ${dimmed ? 'mv:opacity-35' : ''}`}
+      >
         via {steps.map((step) => step.nodes.map((n) => n.title).join(', ')).join(' › ')}
       </span>
     );
@@ -58,10 +60,11 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
     const isLeaf = (level: number) => level === levels.length - 1;
 
     if (occurrence.item.kind === 'node' && isLeaf(occurrence.level)) {
+      const leafDimmed = Boolean(highlighted && !highlighted.has(occurrence.item.node.id));
       return (
         <li key={occurrence.key} {...marker} className="mv:flex mv:flex-col mv:gap-0.5">
           <NodeComponent node={occurrence.item.node} repeat={repeat} nodes={region.nodes} onSelect={onNodeSelect} />
-          {breadcrumb(occurrence, levels)}
+          {breadcrumb(occurrence, levels, leafDimmed)}
         </li>
       );
     }

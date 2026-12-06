@@ -110,19 +110,26 @@ export function MultiSelectDropdown({
     onChange(next);
   };
 
+  const toggleOpen = () => {
+    setOpen((was) => {
+      if (was) setQuery('');
+      return !was;
+    });
+  };
+
   return (
     <div ref={rootRef} className="mv:relative">
       {/* biome-ignore lint/a11y/useSemanticElements: native buttons inherit host button styles. */}
       <div
         role="button"
         tabIndex={0}
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
+        onClick={toggleOpen}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            setOpen((was) => !was);
+            toggleOpen();
           }
         }}
         className={`mv:flex mv:cursor-pointer mv:items-center mv:gap-1.5 mv:rounded mv:border mv:bg-card mv:px-2 mv:py-1 mv:text-xs mv:select-none mv:hover:border-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${
@@ -167,7 +174,7 @@ export function MultiSelectDropdown({
             )}
           </div>
 
-          <div role="listbox" aria-multiselectable="true" className="mv:max-h-56 mv:overflow-y-auto">
+          <fieldset aria-label={label} className="mv:m-0 mv:max-h-56 mv:overflow-y-auto mv:border-0 mv:p-0">
             {filteredOptions.length === 0 ? (
               <div className="mv:px-1 mv:py-2 mv:text-xs mv:text-muted">No matching options</div>
             ) : (
@@ -184,7 +191,7 @@ export function MultiSelectDropdown({
                 );
               })
             )}
-          </div>
+          </fieldset>
         </div>
       )}
     </div>

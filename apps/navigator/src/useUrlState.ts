@@ -104,6 +104,9 @@ export function useUrlState() {
     setSpaceNameState(name);
     setMapViewId('');
     setFocus('');
+    setFilterValuesByView({});
+    setFilterModeByView({});
+    setFilterViewByView({});
   }, []);
   const setValue = useCallback(
     (name: string, value: unknown) =>
