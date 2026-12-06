@@ -21,6 +21,7 @@ bun run build             # the library, then the navigator
 - **A setting lives at the narrowest scope where it can differ and still make sense.** Per region: how that region presents its nodes (`nodes.style`, `nodes.validation`). Never in a definition: data the host supplies (such as validation results), where a definition only chooses how to show it.
 - **Export only what another module imports.** A type used in one place is written inline. A type used in one file isn't exported. Derive types (from the schemas, `Parameters`, `ReturnType`, `Pick`) instead of restating a shape. When two modules need the same shape, they share one type.
 - **The public surface is `src/index.ts`, `src/node/index.ts` and `src/node/html.ts`.** Add an export there only when a host needs it, and say which host.
+- **Navigator is a host-complexity canary.** `apps/navigator` is a thin reference host, not a second home for map-view logic. When a change adds space loading, filter composition, definition resolution, or control-state logic to `apps/navigator` that another host (such as the Obsidian plugin) would have to duplicate, move it into `packages/map-views` (`core` for pure logic, `/node` when it calls structured-context's runtime API) and have Navigator call it.
 - **Comments say what the code can't.** A reason, a constraint, a trap. Never the signature, the parameter list or the next line.
 - **No barrel files.** Modules import each other directly. A small helper joins the file it serves; it gets its own file when it has several users and a concept of its own.
 - **Tests assert the behaviour they name.** Derive expected values from the fixture or the code under test. Don't hard-code a list that grows with the code, and don't assert things that only happen to be true.
@@ -57,6 +58,7 @@ Review and update with any change:
 | New or renamed term | `docs/concepts.md`; and `docs/layouts.md` for a term of one layout |
 | Exports or component props | `docs/api.md` |
 | Module structure, rendering, styling | `docs/architecture.md` |
+| Changes in `apps/navigator` | Check for logic another host would duplicate; lift shared space, filter or definition logic into `packages/map-views` |
 | Anything user-visible | `README.md` (kept short; detail goes in `docs/`) |
 
 Docs describe what the code does now. Decision history, plans and how things used to work don't go in docs: git history records changes, and release notes record the breaking ones.

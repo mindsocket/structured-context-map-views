@@ -5,7 +5,7 @@ The library is pre-1.0: its exports may change between minor versions.
 | Entry point | Contents |
 |---|---|
 | `structured-context-map-views` | Rendering a map view, its parameter controls, and parsing definitions |
-| `structured-context-map-views/node` | Finding definitions on disk. Node only |
+| `structured-context-map-views/node` | Finding definitions on disk and deriving filtered/highlighted space graphs. Node only |
 | `structured-context-map-views/html` | Writing a self-contained page: `fillPage` and `readDefinitionFolders`. Node only |
 | `structured-context-map-views/styles.css` | Prebuilt styles, required by the components |
 
@@ -26,7 +26,7 @@ A host that lays out the controls itself builds them from `useParameterControls`
 
 ## Definitions
 
-A Node host loads definitions with `loadMapViewDefinitions` (from `/node`; see [where definitions are found](definitions.md#where-definitions-are-found)) and lists those for the space's schema with `mapViewsForSchema(definitions, context.schema.$id)`. Browser-only hosts get the result from a server. After the reader picks a view and its parameters, apply `selectionFilter(definition, values)` when loading the space, and skip validation when `viewValidationLevel(definition, values)` is `off`.
+A Node host loads definitions with `loadMapViewDefinitions` (from `/node`; see [where definitions are found](definitions.md#where-definitions-are-found)) and lists those for the space's schema with `mapViewsForSchema(definitions, context.schema.$id)`. Browser-only hosts get the result from a server. After the reader picks a map view and its parameters, resolve the active filter view with `resolveFilterViewSelection(definition, availableViews, saved)`. Pass `selectionFilter(definition, values)` and the active filter view to `loadMapViewSpace(context, options)` (from `/node`) to derive the graph, highlight ids, and parameter options, and skip validation when `viewValidationLevel(definition, values)` is `off`.
 
 ## Data
 

@@ -34,6 +34,7 @@ export {
   type ParameterControl,
   type ParameterValues,
   parseMapViewDefinition,
+  resolveFilterViewSelection,
   resolveParameterValues,
   selectionFilter,
   viewValidationLevel,

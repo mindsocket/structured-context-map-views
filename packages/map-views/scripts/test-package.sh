@@ -25,9 +25,10 @@ import {
   mapViewsForSchema,
   type ParameterValues,
   parseMapViewDefinition,
+  resolveFilterViewSelection,
   selectionFilter,
 } from 'structured-context-map-views';
-import { loadMapViewDefinitions } from 'structured-context-map-views/node';
+import { loadMapViewDefinitions, loadMapViewSpace } from 'structured-context-map-views/node';
 import 'structured-context-map-views/styles.css';
 
 declare const graph: Parameters<typeof MapView>[0]['graph'];
@@ -43,6 +44,8 @@ export const element = (
   </>
 );
 export const filter = selectionFilter(definition!, values);
+export const selection = resolveFilterViewSelection(definition, []);
+export const loader = loadMapViewSpace;
 EOF2
 echo '{ "compilerOptions": { "strict": true, "module": "esnext", "moduleResolution": "bundler", "target": "es2022", "jsx": "react-jsx", "noEmit": true, "skipLibCheck": false, "types": ["node"] }, "include": ["consumer.tsx", "*.d.ts"] }' >tsconfig.json
 echo 'declare module "*.css";' >css.d.ts
