@@ -3,6 +3,7 @@ import { VALIDATION_ISSUE_KINDS } from 'structured-context/types';
 import {
   mapViewsForSchema,
   parseMapViewDefinition,
+  resolveFilterViewSelection,
   resolveParameterValues,
   resolveRegions,
   selectionFilter,
@@ -182,5 +183,40 @@ describe('mapViewsForSchema', () => {
   test('includes definitions without a schema, for every schema', () => {
     expect(mapViewsForSchema(definitions, 'x').map((d) => d.title)).toEqual(['a', 'any']);
     expect(mapViewsForSchema(definitions, undefined).map((d) => d.title)).toEqual(['any']);
+  });
+});
+
+describe('resolveFilterViewSelection', () => {
+  const def = parseMapViewDefinition(
+    't',
+    `{ $id: 'sctx-map-view://t', filterView: { name: 'by-goal', mode: 'highlight' }, regions: [{ id: 'a', layout: { type: 'tree' } }] }`,
+  );
+
+  test('resolves defaults, explicit None, missing views, loading state, and mode overrides', () => {
+    expect(resolveFilterViewSelection(def, ['by-goal', 'other'])).toEqual({
+      requested: 'by-goal',
+      active: 'by-goal',
+      missing: undefined,
+      mode: 'highlight',
+    });
+    expect(resolveFilterViewSelection(def, ['by-goal'], { view: null })).toEqual({
+      requested: undefined,
+      active: undefined,
+      missing: undefined,
+      mode: 'highlight',
+    });
+    expect(resolveFilterViewSelection(def, ['other'])).toEqual({
+      requested: 'by-goal',
+      active: undefined,
+      missing: 'by-goal',
+      mode: 'highlight',
+    });
+    expect(resolveFilterViewSelection(def, undefined)).toEqual({
+      requested: 'by-goal',
+      active: undefined,
+      missing: undefined,
+      mode: 'highlight',
+    });
+    expect(resolveFilterViewSelection(def, ['by-goal'], { mode: 'filter' }).mode).toBe('filter');
   });
 });

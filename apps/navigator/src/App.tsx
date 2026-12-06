@@ -8,6 +8,7 @@ import {
   MapViewControls,
   type MapViewDefinition,
   mapViewsForSchema,
+  resolveFilterViewSelection,
   selectionFilter,
   viewValidationLevel,
 } from 'structured-context-map-views';
@@ -57,16 +58,15 @@ export function App() {
 
   const selectionExpression = activeDefinition ? selectionFilter(activeDefinition, values) : undefined;
   const availableFilterViews = fullSpace.data?.availableFilterViews ?? [];
-  const requestedFilterViewName =
-    filterView === undefined ? activeDefinition?.filterView?.name : (filterView ?? undefined);
-  const missingFilterViewName =
-    fullSpace.data && requestedFilterViewName && !availableFilterViews.includes(requestedFilterViewName)
-      ? requestedFilterViewName
-      : undefined;
-  // Wait for fullSpace before evaluating a filter view so an unknown name degrades to None with a notice instead of failing the map.
-  const activeFilterViewName =
-    fullSpace.data && requestedFilterViewName && !missingFilterViewName ? requestedFilterViewName : undefined;
-  const effectiveFilterMode = filterMode ?? activeDefinition?.filterView?.mode ?? 'filter';
+  const {
+    requested: requestedFilterViewName,
+    active: activeFilterViewName,
+    missing: missingFilterViewName,
+    mode: effectiveFilterMode,
+  } = resolveFilterViewSelection(activeDefinition, fullSpace.data?.availableFilterViews, {
+    view: filterView,
+    mode: filterMode,
+  });
 
   const needsFilteredFetch = Boolean(selectionExpression || activeFilterViewName);
   const filteredSpace = useFetched(

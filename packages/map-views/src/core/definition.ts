@@ -202,6 +202,32 @@ export function selectionFilter(definition: MapViewDefinition, values: Parameter
 }
 
 /**
+ * Resolve a host's saved filter-view choice against a definition's default and the space's available
+ * filter views. `saved.view === undefined` uses the definition's default; `null` means the reader
+ * explicitly chose None. Pass `availableViews: undefined` while the space is still loading so an
+ * unknown name isn't evaluated or flagged as missing prematurely.
+ */
+export function resolveFilterViewSelection(
+  definition: MapViewDefinition | undefined,
+  availableViews: readonly string[] | undefined,
+  saved: { view?: string | null; mode?: FilterViewMode } = {},
+): {
+  requested: string | undefined;
+  active: string | undefined;
+  missing: string | undefined;
+  mode: FilterViewMode;
+} {
+  const requested = saved.view === undefined ? definition?.filterView?.name : (saved.view ?? undefined);
+  const missing =
+    availableViews !== undefined && requested !== undefined && !availableViews.includes(requested)
+      ? requested
+      : undefined;
+  const active = availableViews !== undefined && requested !== undefined && !missing ? requested : undefined;
+  const mode = saved.mode ?? definition?.filterView?.mode ?? 'filter';
+  return { requested, active, missing, mode };
+}
+
+/**
  * The lowest severity of validation result the map view shows on nodes, or `off`. Hosts check it to
  * decide whether to run validation at all, since results are only drawn when this isn't `off`.
  */
