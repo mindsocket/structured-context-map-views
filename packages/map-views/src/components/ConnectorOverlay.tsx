@@ -92,7 +92,8 @@ export function ConnectorOverlay({ connectors, edges, elements, container, routi
         <path
           key={key}
           d={d}
-          className={`mv:fill-none ${dashed ? 'mv:stroke-accent/60' : 'mv:stroke-muted/50'} ${dimmed ? 'mv:opacity-20' : ''}`}
+          data-highlighted={dimmed ? 'false' : undefined}
+          className={`mv:fill-none ${dashed ? 'mv:stroke-accent/60' : 'mv:stroke-muted/50'}`}
           strokeWidth={1.5}
           strokeDasharray={dashed ? '4 3' : undefined}
         />
@@ -108,7 +109,8 @@ export function ConnectorOverlay({ connectors, edges, elements, container, routi
             // The surface-coloured outline keeps the text legible over the line it labels.
             paintOrder="stroke"
             strokeWidth={4}
-            className={`mv:fill-muted mv:stroke-surface mv:text-[10px] ${dimmed ? 'mv:opacity-20' : ''}`}
+            data-highlighted={dimmed ? 'false' : undefined}
+            className="mv:fill-muted mv:stroke-surface mv:text-[10px]"
           >
             {label}
           </text>
