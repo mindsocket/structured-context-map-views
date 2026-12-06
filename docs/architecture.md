@@ -61,7 +61,7 @@ Node cards and shapes carry `data-node-id` (the node's id, repeat occurrences in
 
 Utilities use Tailwind with the `mv` prefix and no preflight, so nothing global leaks into the host. They are deliberately unlayered: host CSS outside a cascade layer beats anything inside one, and an Obsidian `button { … }` rule would otherwise override them. For the same reason, components avoid native elements that hosts style globally (cards are `div role="button"`, not `<button>`).
 
-Hosts theme map views through the `--mv-color-*` variables ([API](api.md#theming)).
+Hosts theme map views through `--mv-*` CSS variables and `data-mv-part` / state attribute selectors ([API](api.md#theming)).
 
 ## Hosts
 

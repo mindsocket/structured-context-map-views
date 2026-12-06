@@ -4,7 +4,11 @@ const CONTROL_SURFACE_CLASS = 'mv:rounded mv:border mv:border-edge mv:bg-card mv
 
 /** Wrapping horizontal row for toolbar controls. */
 export function ToolbarRow({ children }: { children: ReactNode }) {
-  return <div className="mv:flex mv:flex-wrap mv:items-center mv:gap-x-3 mv:gap-y-2 mv:text-sm">{children}</div>;
+  return (
+    <div data-mv-part="toolbar" className="mv:flex mv:flex-wrap mv:items-center mv:gap-x-3 mv:gap-y-2 mv:text-sm">
+      {children}
+    </div>
+  );
 }
 
 type ActionSurfaceProps = Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onKeyDown' | 'tabIndex' | 'role'> & {
@@ -61,6 +65,7 @@ export function SelectControl({
       </label>
       <select
         id={id}
+        data-mv-part="control"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={`${CONTROL_SURFACE_CLASS} mv:text-ink`}
@@ -155,6 +160,9 @@ export function MultiSelectDropdown({
   return (
     <div ref={rootRef} className="mv:relative">
       <ActionSurface
+        data-mv-part="control"
+        data-open={open ? '' : undefined}
+        data-active={activeSelected.length > 0 ? '' : undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         onActivate={toggleOpen}
@@ -170,7 +178,10 @@ export function MultiSelectDropdown({
       </ActionSurface>
 
       {open && (
-        <div className="mv:absolute mv:left-0 mv:z-30 mv:mt-1 mv:w-64 mv:rounded-md mv:border mv:border-edge mv:bg-card mv:p-2 mv:shadow-md">
+        <div
+          data-mv-part="popover"
+          className="mv:absolute mv:left-0 mv:z-30 mv:mt-1 mv:w-64 mv:rounded-md mv:border mv:border-edge mv:bg-card mv:p-2 mv:shadow-md"
+        >
           <div className="mv:mb-1.5 mv:flex mv:items-center mv:gap-1.5">
             <input
               id={searchId}

@@ -27,7 +27,10 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
     return (
       <ActionSurface
         title={label}
+        data-mv-part="node"
         data-node-id={node.id}
+        data-node-type={node.resolvedType}
+        data-node-style="shape"
         data-repeat={repeatAttr}
         data-highlighted={highlighted}
         onActivate={select}
@@ -47,11 +50,14 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
   return (
     <ActionSurface
       title={label}
+      data-mv-part="node"
       data-node-id={node.id}
+      data-node-type={node.resolvedType}
+      data-node-style="card"
       data-repeat={repeatAttr}
       data-highlighted={highlighted}
       onActivate={select}
-      className="mv:relative mv:w-44 mv:rounded-md mv:border mv:border-edge mv:bg-card mv:px-2.5 mv:py-1.5 mv:text-left mv:shadow-sm mv:hover:border-accent"
+      className="mv:relative mv:border mv:border-edge mv:bg-card mv:px-2.5 mv:py-1.5 mv:text-left mv:shadow-sm mv:hover:border-accent"
     >
       <NodeEyebrow type={node.resolvedType} repeat={repeat} />
       <span className="mv:block mv:text-sm mv:leading-snug">{node.title}</span>
@@ -73,7 +79,10 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
 /** Uppercase node type header. */
 export function NodeEyebrow({ type, repeat }: { type: string; repeat: boolean }) {
   return (
-    <span className="mv:block mv:text-[0.65rem] mv:uppercase mv:tracking-wide mv:text-muted">
+    <span
+      data-mv-part="node-eyebrow"
+      className="mv:block mv:text-[0.65rem] mv:uppercase mv:tracking-wide mv:text-muted"
+    >
       {type}
       {repeat && ' · repeat'}
     </span>
@@ -84,6 +93,7 @@ export function NodeEyebrow({ type, repeat }: { type: string; repeat: boolean })
 export function ShapeLabel({ node }: { node: SpaceNode }) {
   return (
     <span
+      data-mv-part="shape-label"
       data-highlighted={highlightAttr(useHighlighted(), node.id)}
       className="mv:whitespace-nowrap mv:rounded mv:bg-surface/80 mv:px-0.5 mv:text-xs"
     >
@@ -105,6 +115,8 @@ function AnnotationBadge({ annotations }: { annotations: readonly NodeAnnotation
   return (
     <span
       aria-hidden="true"
+      data-mv-part="badge"
+      data-severity={worst}
       className={`mv:absolute mv:-top-1.5 mv:-right-1.5 mv:flex mv:h-4 mv:min-w-4 mv:items-center mv:justify-center mv:rounded-full mv:px-1 mv:text-[0.6rem] mv:font-semibold mv:text-white ${BADGE[worst]}`}
     >
       {annotations.length}

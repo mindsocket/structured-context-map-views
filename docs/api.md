@@ -58,4 +58,6 @@ A host that cannot mount React, such as a Claude Code mod, can draw a tree from 
 
 ## Theming
 
-Override the `--mv-color-*` variables (`surface`, `card`, `ink`, `muted`, `edge`, `accent`, and `error`, `warning`, `info` for validation badges) on an ancestor of the map view, for example mapping them onto the host's theme variables. Highlight mode uses `--mv-color-highlight` (falling back to `--mv-color-accent`) and `--mv-dim-opacity`; hosts can also style `data-highlighted*` and `data-repeat` attributes directly.
+Override the `--mv-*` CSS variables on an ancestor of the map view (for example, mapping them onto the host's theme variables) to theme colours, sizing and opacity; `--mv-color-highlight` falls back to `--mv-color-accent`. See `packages/map-views/src/components/styles.css` for the full set.
+
+For structural or per-type overrides, target elements by `data-mv-part` (such as `node`, `container`, `connector`, `badge`, `control`) combined with state and metadata attributes (such as `data-node-type`, `data-node-style`, `data-highlighted`, `data-repeat`, `data-severity`).

@@ -84,9 +84,11 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
       <li
         key={occurrence.key}
         {...marker}
+        data-mv-part="container"
+        data-node-type={occurrence.item.kind === 'node' ? occurrence.item.node.resolvedType : undefined}
         data-repeat={repeat ? '' : undefined}
-        data-highlighted-container={containerHighlight}
-        className="mv:flex mv:flex-col mv:gap-2 mv:rounded-lg mv:border mv:border-edge mv:bg-surface mv:p-2"
+        data-highlighted={containerHighlight}
+        className="mv:flex mv:flex-col mv:gap-2 mv:border mv:border-edge mv:bg-surface mv:p-2"
       >
         {heading(occurrence, levels)}
         <Items direction={holdsNodes ? 'wrap' : inner}>
@@ -265,8 +267,9 @@ function ContainerHeading({
   const highlighted = highlightAttr(useHighlighted(), node.id);
   return (
     <ActionSurface
+      data-mv-part="container-heading"
       data-node-id={node.id}
-      data-highlighted-heading=""
+      data-node-type={node.resolvedType}
       data-highlighted={highlighted}
       title={`${node.resolvedType}: ${node.title}${repeat ? ' (also shown elsewhere)' : ''}`}
       onActivate={select}
