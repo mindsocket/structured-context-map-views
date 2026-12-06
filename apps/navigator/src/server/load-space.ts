@@ -9,14 +9,10 @@ import {
 import type { FilterParameterSpec, FilterViewMode } from 'structured-context-map-views';
 import type { SpaceResponse } from '../space-response';
 
-export type LoadSpaceOptions = {
-  /** Static region selection filter (`region.select.filter`). */
+type LoadSpaceOptions = {
   filter?: string;
-  /** Map-view-level filter view name (`definition.filterView.name`). */
   filterView?: string;
-  /** Parameter values for `filterView`. */
   filterParams?: Record<string, string[]>;
-  /** How `filterView` is applied (`'filter'` narrows; `'highlight'` marks matches). */
   filterMode?: FilterViewMode;
 };
 
