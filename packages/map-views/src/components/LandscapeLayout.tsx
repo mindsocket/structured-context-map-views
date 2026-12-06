@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { SpaceNode } from 'structured-context/api';
 import type { LayoutConfig, Orientation } from '../core/definition';
 import { buildLandscape, type LandscapeGroup, type LandscapeOccurrence } from '../core/layouts/landscape/projection';
-import { useHighlighted } from './highlight-context';
+import { highlightAttr, useHighlighted } from './highlight-context';
 import type { LayoutProps } from './layout';
 import { NodeComponent } from './NodeComponent';
 
@@ -19,14 +19,19 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
   const highlighted = useHighlighted();
   const landscape = useMemo(() => buildLandscape(graph, region.id, layout), [graph, region.id, layout]);
 
-  const breadcrumb = (occurrence: LandscapeOccurrence, levels: readonly Level[], dimmed = false) => {
+  const breadcrumb = (
+    occurrence: LandscapeOccurrence,
+    levels: readonly Level[],
+    highlightedState?: 'true' | 'false',
+  ) => {
     const level = levels[occurrence.level];
     if (!level || !('type' in level) || level.intermediate !== 'breadcrumb') return null;
     const steps = occurrence.via.filter((step) => step.nodes.length > 0);
     if (steps.length === 0) return null;
     return (
       <span
-        className={`mv:block mv:max-w-44 mv:text-[0.65rem] mv:leading-tight mv:text-muted ${dimmed ? 'mv:opacity-35' : ''}`}
+        data-highlighted={highlightedState}
+        className="mv:block mv:max-w-44 mv:text-[0.65rem] mv:leading-tight mv:text-muted"
       >
         via {steps.map((step) => step.nodes.map((n) => n.title).join(', ')).join(' › ')}
       </span>
@@ -60,11 +65,10 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
     const isLeaf = (level: number) => level === levels.length - 1;
 
     if (occurrence.item.kind === 'node' && isLeaf(occurrence.level)) {
-      const leafDimmed = Boolean(highlighted && !highlighted.has(occurrence.item.node.id));
       return (
         <li key={occurrence.key} {...marker} className="mv:flex mv:flex-col mv:gap-0.5">
           <NodeComponent node={occurrence.item.node} repeat={repeat} nodes={region.nodes} onSelect={onNodeSelect} />
-          {breadcrumb(occurrence, levels, leafDimmed)}
+          {breadcrumb(occurrence, levels, highlightAttr(highlighted, occurrence.item.node.id))}
         </li>
       );
     }
@@ -72,25 +76,15 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
     // Containers alternate direction with depth; a container of nodes wraps them.
     const inner: Orientation = direction === 'horizontal' ? 'vertical' : 'horizontal';
     const holdsNodes = isLeaf(occurrence.level + 1);
-    const nodeHighlighted =
-      highlighted && occurrence.item.kind === 'node' ? highlighted.has(occurrence.item.node.id) : undefined;
+    const containerHighlight =
+      occurrence.item.kind === 'node' ? highlightAttr(highlighted, occurrence.item.node.id) : undefined;
     // Never apply opacity to the container itself, or highlighted children inside it would also dim.
-    const containerBorder =
-      nodeHighlighted === true
-        ? repeat
-          ? 'mv:border-dashed mv:border-accent'
-          : 'mv:border-accent'
-        : nodeHighlighted === false
-          ? repeat
-            ? 'mv:border-dashed mv:border-muted/40'
-            : 'mv:border-edge/50'
-          : repeat
-            ? 'mv:border-dashed mv:border-muted/60'
-            : 'mv:border-edge';
+    const containerBorder = repeat ? 'mv:border-dashed mv:border-muted/60' : 'mv:border-edge';
     return (
       <li
         key={occurrence.key}
         {...marker}
+        data-highlighted-container={containerHighlight}
         className={`mv:flex mv:flex-col mv:gap-2 mv:rounded-lg mv:border mv:bg-surface mv:p-2 ${containerBorder}`}
       >
         {heading(occurrence, levels)}
@@ -267,16 +261,15 @@ function ContainerHeading({
   children?: React.ReactNode;
 }) {
   const select = () => onSelect?.(node);
-  const highlighted = useHighlighted();
-  const isHighlighted = highlighted ? highlighted.has(node.id) : undefined;
-  const highlightClass = isHighlighted === true ? 'mv:text-accent' : isHighlighted === false ? 'mv:opacity-40' : '';
+  const highlighted = highlightAttr(useHighlighted(), node.id);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a native button inherits host button styles.
     <div
       role="button"
       tabIndex={0}
       data-node-id={node.id}
-      data-highlighted={isHighlighted === undefined ? undefined : isHighlighted ? 'true' : 'false'}
+      data-highlighted-heading=""
+      data-highlighted={highlighted}
       title={`${node.resolvedType}: ${node.title}${repeat ? ' (also shown elsewhere)' : ''}`}
       onClick={select}
       onKeyDown={(e) => {
@@ -285,7 +278,7 @@ function ContainerHeading({
           select();
         }
       }}
-      className={`mv:cursor-pointer mv:rounded mv:px-1 mv:hover:text-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${highlightClass}`}
+      className="mv:cursor-pointer mv:rounded mv:px-1 mv:hover:text-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent"
     >
       <span className="mv:block mv:text-[0.65rem] mv:uppercase mv:tracking-wide mv:text-muted">
         {node.resolvedType}

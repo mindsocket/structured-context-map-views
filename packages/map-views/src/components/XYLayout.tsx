@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { LayoutConfig } from '../core/definition';
 import { buildXYPlot } from '../core/layouts/xy/projection';
 import { ConnectorOverlay } from './ConnectorOverlay';
-import { useHighlighted } from './highlight-context';
+import { highlightAttr, useHighlighted } from './highlight-context';
 import { type LayoutProps, useOccurrenceElements } from './layout';
 import { NodeComponent } from './NodeComponent';
 
@@ -47,9 +47,8 @@ export function XYLayout({ graph, region, instanceId, onNodeSelect }: LayoutProp
                 </div>
                 {shape && (
                   <span
-                    className={`mv:whitespace-nowrap mv:rounded mv:bg-surface/80 mv:px-0.5 mv:text-xs ${
-                      highlighted && !highlighted.has(point.node.id) ? 'mv:opacity-35' : ''
-                    }`}
+                    data-highlighted={highlightAttr(highlighted, point.node.id)}
+                    className="mv:whitespace-nowrap mv:rounded mv:bg-surface/80 mv:px-0.5 mv:text-xs"
                   >
                     {point.node.title}
                   </span>
@@ -69,7 +68,7 @@ export function XYLayout({ graph, region, instanceId, onNodeSelect }: LayoutProp
             {plot.unplaced.map(({ key, node, reasons }) => (
               <li key={key} data-occurrence={`${instanceId}${key}`} className="mv:flex mv:items-center mv:gap-1">
                 <NodeComponent node={node} repeat={false} nodes={region.nodes} onSelect={onNodeSelect} />
-                <span className={`mv:text-xs ${highlighted && !highlighted.has(node.id) ? 'mv:opacity-35' : ''}`}>
+                <span data-highlighted={highlightAttr(highlighted, node.id)} className="mv:text-xs">
                   {shape && `${node.title} `}
                   <span className="mv:text-muted">({reasons.join('; ')})</span>
                 </span>

@@ -22,3 +22,29 @@
   --color-warning: #9a6700;
   --color-info: #0969da;
 }
+
+/*
+ * Highlight state uses `data-highlighted*` attributes so hosts can override either the
+ * CSS variables or the selectors directly.
+ */
+[data-highlighted="false"] {
+  opacity: var(--mv-dim-opacity, 0.35);
+}
+
+[data-node-id][data-highlighted="true"]:not([data-highlighted-heading]) {
+  border-color: var(--mv-color-highlight, var(--mv-color-accent));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mv-color-highlight, var(--mv-color-accent)) 40%, transparent);
+  opacity: 1;
+}
+
+[data-highlighted-container="true"] {
+  border-color: var(--mv-color-highlight, var(--mv-color-accent));
+}
+
+[data-highlighted-container="false"] {
+  border-color: color-mix(in srgb, var(--mv-color-edge) 50%, transparent);
+}
+
+[data-highlighted-heading][data-highlighted="true"] {
+  color: var(--mv-color-highlight, var(--mv-color-accent));
+}
