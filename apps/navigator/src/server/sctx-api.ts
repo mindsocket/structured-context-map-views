@@ -46,21 +46,12 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   const filterMode = rawMode ?? undefined;
 
   const filterParams: Record<string, string[]> = {};
-  for (const [key, raw] of url.searchParams) {
+  for (const [key, value] of url.searchParams) {
     if (!key.startsWith('fp.')) continue;
     const paramName = key.slice(3);
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      sendJson(res, 400, { error: `Invalid JSON for filter parameter "${paramName}".` });
-      return;
-    }
-    if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
-      sendJson(res, 400, { error: `Filter parameter "${paramName}" must be a JSON array of strings.` });
-      return;
-    }
-    filterParams[paramName] = parsed;
+    const list = filterParams[paramName];
+    if (list) list.push(value);
+    else filterParams[paramName] = [value];
   }
 
   const config = loadConfig();

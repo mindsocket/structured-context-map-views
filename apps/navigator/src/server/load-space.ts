@@ -40,24 +40,15 @@ export async function loadSpace(
 
   if (options.filterView) {
     filterParameters = resolveFilterViewParameters(context, options.filterView, fullGraph);
-    // Prune saved parameter names that were removed from the view, and values whose nodes/fields no longer exist.
-    const prunedParams: Record<string, string[]> = {};
-    for (const param of filterParameters) {
-      const validValues = new Set(param.options.map((opt) => opt.value));
-      const kept = (options.filterParams?.[param.name] ?? []).filter((val) => validValues.has(val));
-      if (kept.length > 0) {
-        prunedParams[param.name] = kept;
-      }
-    }
-
+    const hasSelectedParams = Object.values(options.filterParams ?? {}).some((vals) => vals.length > 0);
     // In highlight mode, leave the map unhighlighted until at least one declared parameter is set.
-    skipHighlight = mode === 'highlight' && filterParameters.length > 0 && Object.keys(prunedParams).length === 0;
+    skipHighlight = mode === 'highlight' && filterParameters.length > 0 && !hasSelectedParams;
     if (!skipHighlight) {
       // Evaluate the filter view against the full space so SELECT ancestors/descendants can traverse
       // outside a region's static selection before intersecting.
       const filterGraph = await assembleSpaceGraph(context, {
         filter: options.filterView,
-        filterParams: prunedParams,
+        filterParams: options.filterParams,
         readResult,
       });
       filterIds = new Set(filterGraph.nodes.keys());
@@ -73,9 +64,7 @@ export async function loadSpace(
       ? [...regionGraph.nodes.values()].filter((node) => filterIds.has(node.id))
       : [...regionGraph.nodes.values()];
 
-  const availableFilterViews = [
-    ...new Set([...Object.keys(context.schema.metadata.views ?? {}), ...Object.keys(context.space.views ?? {})]),
-  ].sort((a, b) => a.localeCompare(b));
+  const availableFilterViews = Object.keys(context.views).sort((a, b) => a.localeCompare(b));
 
   return {
     schemaId: context.schema.$id,

@@ -58,7 +58,7 @@ export function spaceUrl(name: string, options: SpaceUrlOptions = {}): string {
   if (options.filterMode) params.set('filterMode', options.filterMode);
   if (options.filterParams) {
     for (const [key, values] of Object.entries(options.filterParams)) {
-      if (values.length > 0) params.set(`fp.${key}`, JSON.stringify(values));
+      for (const value of values) params.append(`fp.${key}`, value);
     }
   }
   const query = params.toString();
