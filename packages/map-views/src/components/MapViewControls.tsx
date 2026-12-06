@@ -1,4 +1,5 @@
 import type { MapViewDefinition, ParameterValues } from '../core/definition';
+import { ToolbarRow } from './ControlPrimitives';
 import { ParameterInput } from './ParameterInputs';
 import { useParameterControls } from './useParameterControls';
 
@@ -17,12 +18,12 @@ export function MapViewControls({ definition, values, onChange }: Props) {
   const controls = useParameterControls(definition, values, onChange);
   if (controls.length === 0) return null;
   return (
-    <div className="mv:flex mv:flex-wrap mv:items-center mv:gap-x-3 mv:gap-y-2 mv:text-sm">
+    <ToolbarRow>
       {controls.map(({ parameter, value, setValue }) => (
         <div key={parameter.name} className="mv:flex mv:items-center mv:gap-1.5" title={parameter.description}>
           <ParameterInput parameter={parameter} value={value} onChange={setValue} />
         </div>
       ))}
-    </div>
+    </ToolbarRow>
   );
 }

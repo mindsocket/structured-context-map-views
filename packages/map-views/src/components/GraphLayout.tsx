@@ -4,9 +4,8 @@ import type { SpaceGraph } from 'structured-context/api';
 import type { LayoutConfig } from '../core/definition';
 import { assignLanes, type Connector, edgesWithin, isHierarchyEdge, occurrenceKey } from '../core/layouts/helpers';
 import { ConnectorOverlay } from './ConnectorOverlay';
-import { highlightAttr, useHighlighted } from './highlight-context';
 import { type LayoutProps, useOccurrenceElements } from './layout';
-import { NodeComponent } from './NodeComponent';
+import { NodeComponent, ShapeLabel } from './NodeComponent';
 
 // Room each node needs. A card is a wide box; a shape is a marker with a label beside it.
 const CARD_ROOM = { width: 230, height: 110 };
@@ -26,7 +25,6 @@ const LOOSE_PER_ROW = 4;
  */
 export function GraphLayout({ graph, region, instanceId, onNodeSelect }: LayoutProps<LayoutConfig<'graph'>>) {
   const shape = region.nodes.style === 'shape';
-  const highlighted = useHighlighted();
   const plot = useMemo(
     () => settle(graph, region.id, region.layout.edgeFields, shape ? SHAPE_ROOM : CARD_ROOM),
     [graph, region.id, region.layout.edgeFields, shape],
@@ -58,14 +56,7 @@ export function GraphLayout({ graph, region, instanceId, onNodeSelect }: LayoutP
           <div ref={register(key)}>
             <NodeComponent node={node} repeat={false} nodes={region.nodes} onSelect={onNodeSelect} />
           </div>
-          {shape && (
-            <span
-              data-highlighted={highlightAttr(highlighted, node.id)}
-              className="mv:whitespace-nowrap mv:rounded mv:bg-surface/80 mv:px-0.5 mv:text-xs"
-            >
-              {node.title}
-            </span>
-          )}
+          {shape && <ShapeLabel node={node} />}
         </div>
       ))}
     </div>

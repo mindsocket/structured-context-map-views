@@ -1,4 +1,39 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type HTMLAttributes, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+
+const CONTROL_SURFACE_CLASS = 'mv:rounded mv:border mv:border-edge mv:bg-card mv:px-2 mv:py-1 mv:text-xs';
+
+/** Wrapping horizontal row for toolbar controls. */
+export function ToolbarRow({ children }: { children: ReactNode }) {
+  return <div className="mv:flex mv:flex-wrap mv:items-center mv:gap-x-3 mv:gap-y-2 mv:text-sm">{children}</div>;
+}
+
+type ActionSurfaceProps = Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onKeyDown' | 'tabIndex' | 'role'> & {
+  role?: 'button' | 'radio';
+  onActivate: () => void;
+};
+
+/**
+ * Clickable, keyboard-accessible `div` used instead of native `<button>` because hosts style
+ * native buttons globally (e.g. Obsidian fixes button height and disables wrapping).
+ */
+export function ActionSurface({ role = 'button', onActivate, className = '', ...rest }: ActionSurfaceProps) {
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: role is always 'button' or 'radio'; native buttons inherit host button styles.
+    <div
+      {...rest}
+      role={role}
+      tabIndex={0}
+      onClick={onActivate}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onActivate();
+        }
+      }}
+      className={`mv:cursor-pointer mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${className}`}
+    />
+  );
+}
 
 type SelectOption = {
   value: string;
@@ -28,7 +63,7 @@ export function SelectControl({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mv:rounded mv:border mv:border-edge mv:bg-card mv:px-2 mv:py-1 mv:text-xs mv:text-ink"
+        className={`${CONTROL_SURFACE_CLASS} mv:text-ink`}
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value} disabled={opt.disabled}>
@@ -119,21 +154,12 @@ export function MultiSelectDropdown({
 
   return (
     <div ref={rootRef} className="mv:relative">
-      {/* biome-ignore lint/a11y/useSemanticElements: native buttons inherit host button styles. */}
-      <div
-        role="button"
-        tabIndex={0}
+      <ActionSurface
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={toggleOpen}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            toggleOpen();
-          }
-        }}
-        className={`mv:flex mv:cursor-pointer mv:items-center mv:gap-1.5 mv:rounded mv:border mv:bg-card mv:px-2 mv:py-1 mv:text-xs mv:select-none mv:hover:border-accent mv:focus-visible:outline-2 mv:focus-visible:outline-accent ${
-          activeSelected.length > 0 ? 'mv:border-accent' : 'mv:border-edge'
+        onActivate={toggleOpen}
+        className={`${CONTROL_SURFACE_CLASS} mv:flex mv:items-center mv:gap-1.5 mv:select-none mv:hover:border-accent ${
+          activeSelected.length > 0 ? 'mv:border-accent' : ''
         }`}
       >
         <span className="mv:text-muted">{label}:</span>
@@ -141,7 +167,7 @@ export function MultiSelectDropdown({
         <span aria-hidden="true" className="mv:text-[0.65rem] mv:text-muted">
           ▾
         </span>
-      </div>
+      </ActionSurface>
 
       {open && (
         <div className="mv:absolute mv:left-0 mv:z-30 mv:mt-1 mv:w-64 mv:rounded-md mv:border mv:border-edge mv:bg-card mv:p-2 mv:shadow-md">
@@ -156,21 +182,12 @@ export function MultiSelectDropdown({
               className="mv:w-full mv:rounded mv:border mv:border-edge mv:bg-surface mv:px-2 mv:py-1 mv:text-xs mv:text-ink mv:focus-visible:outline-2 mv:focus-visible:outline-accent"
             />
             {activeSelected.length > 0 && (
-              // biome-ignore lint/a11y/useSemanticElements: native buttons inherit host button styles.
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => onChange([])}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onChange([]);
-                  }
-                }}
-                className="mv:shrink-0 mv:cursor-pointer mv:px-1 mv:text-xs mv:text-muted mv:hover:text-accent"
+              <ActionSurface
+                onActivate={() => onChange([])}
+                className="mv:shrink-0 mv:px-1 mv:text-xs mv:text-muted mv:hover:text-accent"
               >
                 Clear
-              </div>
+              </ActionSurface>
             )}
           </div>
 
