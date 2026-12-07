@@ -26,6 +26,7 @@
     color-scheme: dark;
   }
 }
+/* jscpd:ignore-start: the dark palette again, for an explicit theme choice; plain CSS cannot share it with the media query above. */
 :root[data-theme="dark"] {
   --mv-color-surface: #161b22;
   --mv-color-card: #21262d;
@@ -39,6 +40,7 @@
   --viewer-ground: #0d1117;
   color-scheme: dark;
 }
+/* jscpd:ignore-end */
 body { background: var(--viewer-ground); color: var(--mv-color-ink); }
 .viewer-root { display: flex; flex-direction: column; height: 100vh; }
 .viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--mv-color-edge); }
