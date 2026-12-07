@@ -19,6 +19,7 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run test
-      - run: bun run --cwd apps/navigator exec playwright install --with-deps chromium
+      - run: bunx playwright install --with-deps chromium
+        working-directory: apps/navigator
       - run: bun run test:e2e
       - run: bun run test:package
