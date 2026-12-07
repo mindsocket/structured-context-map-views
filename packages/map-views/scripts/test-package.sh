@@ -19,6 +19,7 @@ bun add ./structured-context-map-views-*.tgz react react-dom structured-context 
 cat >consumer.tsx <<'EOF2'
 import {
   FilterViewControls,
+  type FilterViewOptions,
   MapView,
   MapViewControls,
   type MapViewDefinition,
@@ -27,8 +28,13 @@ import {
   parseMapViewDefinition,
   resolveFilterViewSelection,
   selectionFilter,
+  useStickyValue,
 } from 'structured-context-map-views';
-import { loadMapViewDefinitions, loadMapViewSpace } from 'structured-context-map-views/node';
+import {
+  type LoadMapViewSpaceOptions,
+  loadMapViewDefinitions,
+  loadMapViewSpace,
+} from 'structured-context-map-views/node';
 import 'structured-context-map-views/styles.css';
 
 declare const graph: Parameters<typeof MapView>[0]['graph'];
@@ -46,6 +52,9 @@ export const element = (
 export const filter = selectionFilter(definition!, values);
 export const selection = resolveFilterViewSelection(definition, []);
 export const loader = loadMapViewSpace;
+export const filterOpts: FilterViewOptions = { filterMode: 'highlight' };
+export const loadOpts: LoadMapViewSpaceOptions = { ...filterOpts, regionFilter: filter };
+export const stickyHook = useStickyValue;
 EOF2
 echo '{ "compilerOptions": { "strict": true, "module": "esnext", "moduleResolution": "bundler", "target": "es2022", "jsx": "react-jsx", "noEmit": true, "skipLibCheck": false, "types": ["node"] }, "include": ["consumer.tsx", "*.d.ts"] }' >tsconfig.json
 echo 'declare module "*.css";' >css.d.ts

@@ -2,7 +2,6 @@
 
 export {
   type FilterParameterSpec,
-  type FilterParameterValues,
   FilterViewControls,
 } from './components/FilterViewControls';
 export { MapView } from './components/MapView';
@@ -14,6 +13,7 @@ export {
   ToggleParameterInput,
 } from './components/ParameterInputs';
 export { type ParameterControlState, useParameterControls } from './components/useParameterControls';
+export { useStickyValue } from './components/useStickyValue';
 export {
   type AnnotationIndex,
   type AnnotationSource,
@@ -25,7 +25,9 @@ export {
   worstSeverity,
 } from './core/annotations';
 export {
+  type FilterParameterValues,
   type FilterViewMode,
+  type FilterViewOptions,
   MAP_VIEW_SCHEMAS,
   type MapViewDefinition,
   MapViewDefinitionError,

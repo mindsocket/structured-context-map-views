@@ -22,7 +22,7 @@ import 'structured-context-map-views/styles.css';
 
 `graph` is a structured-context `SpaceGraph` (see [Data](#data)); `values` and the controls' `onChange` belong to the host. Pass `annotations` to show validation results (see [Validation results](#validation-results)), and `highlighted` to emphasise matching nodes while dimming the rest. `focus` and `onFocusChange` set and follow the [focus](concepts.md#focus), for layouts arranged around one node.
 
-A host that lays out the controls itself builds them from `useParameterControls` and `ParameterInput`.
+A host that lays out the controls itself builds them from `useParameterControls` and `ParameterInput`. Hosts that reload filtered spaces asynchronously can use `useStickyValue(scope, value, clear)` to keep filter dropdowns and the active map view mounted during in-flight reloads for the same space and map view.
 
 ## Definitions
 

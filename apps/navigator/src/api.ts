@@ -1,9 +1,9 @@
 import type { SpaceGraph, SpaceNode } from 'structured-context/api';
 import { spaceGraphFrom } from 'structured-context/browser';
-import type { FilterParameterValues, FilterViewMode, ValidationInput } from 'structured-context-map-views';
+import type { FilterViewOptions, ValidationInput } from 'structured-context-map-views';
 import type { SpaceResponse } from './space-response';
 
-export type Space = Omit<SpaceResponse, 'graph' | 'highlighted'> & {
+type Space = Omit<SpaceResponse, 'graph' | 'highlighted'> & {
   graph: SpaceGraph;
   highlighted?: ReadonlySet<SpaceNode['id']>;
 };
@@ -35,17 +35,10 @@ export const fetchValidation = (url: string) => fetchJson<ValidationInput>(url);
 
 export const validationUrl = (name: string) => `/api/validation?space=${encodeURIComponent(name)}`;
 
-type SpaceUrlOptions = {
-  filter?: string;
-  filterView?: string;
-  filterMode?: FilterViewMode;
-  filterParams?: FilterParameterValues;
-};
-
-export function spaceUrl(name: string, options: SpaceUrlOptions = {}): string {
+export function spaceUrl(name: string, options: FilterViewOptions & { regionFilter?: string } = {}): string {
   const base = `/api/spaces/${encodeURIComponent(name)}`;
   const params = new URLSearchParams();
-  if (options.filter) params.set('filter', options.filter);
+  if (options.regionFilter) params.set('regionFilter', options.regionFilter);
   if (options.filterView) params.set('filterView', options.filterView);
   if (options.filterMode) params.set('filterMode', options.filterMode);
   if (options.filterParams) {

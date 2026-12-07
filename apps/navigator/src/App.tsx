@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type { SpaceNode } from 'structured-context/api';
 import {
   annotationsFrom,
-  type FilterParameterSpec,
   FilterViewControls,
   MapView,
   MapViewControls,
@@ -10,9 +9,10 @@ import {
   mapViewsForSchema,
   resolveFilterViewSelection,
   selectionFilter,
+  useStickyValue,
   viewValidationLevel,
 } from 'structured-context-map-views';
-import { fetchJson, fetchSpace, fetchValidation, type Space, spaceUrl, validationUrl } from './api';
+import { fetchJson, fetchSpace, fetchValidation, spaceUrl, validationUrl } from './api';
 import { NodeDetails } from './NodeDetails';
 import { UnattachedAnnotationPanel } from './UnattachedAnnotationPanel';
 import { useFetched } from './useFetched';
@@ -72,7 +72,7 @@ export function App() {
   const filteredSpace = useFetched(
     spaceName && needsFilteredFetch
       ? spaceUrl(spaceName, {
-          filter: selectionExpression,
+          regionFilter: selectionExpression,
           filterView: activeFilterViewName,
           filterMode: activeFilterViewName ? effectiveFilterMode : undefined,
           filterParams: activeFilterViewName ? filterValues : undefined,
@@ -80,37 +80,20 @@ export function App() {
       : undefined,
     fetchSpace,
   );
-  // Keep the last loaded filter parameter list across reloads so picking a checkbox doesn't unmount the open dropdown.
-  const filterParamsScope = activeFilterViewName ? `${spaceName}\0${activeFilterViewName}` : undefined;
-  const [cachedFilterParams, setCachedFilterParams] = useState<{
-    scope: string;
-    parameters: FilterParameterSpec[];
-  }>();
-  useEffect(() => {
-    if (filteredSpace.error) {
-      setCachedFilterParams(undefined);
-    } else if (filterParamsScope && filteredSpace.data?.filterParameters) {
-      setCachedFilterParams({ scope: filterParamsScope, parameters: filteredSpace.data.filterParameters });
-    }
-  }, [filterParamsScope, filteredSpace.data?.filterParameters, filteredSpace.error]);
+  // Keep filter dropdowns and the active map view mounted while reloads run for the same space and map view.
   const filterParameters =
-    filterParamsScope && cachedFilterParams?.scope === filterParamsScope ? cachedFilterParams.parameters : [];
-
-  // Keep the previous map mounted while a filter parameter or mode update loads for the same space, map view, and filter view.
-  const mapScope = `${spaceName}\0${activeDefinition?.id ?? ''}\0${activeFilterViewName ?? ''}`;
-  const [cachedMapSpace, setCachedMapSpace] = useState<{ scope: string; space: Space }>();
-  useEffect(() => {
-    if (filteredSpace.error) {
-      setCachedMapSpace(undefined);
-    } else if (needsFilteredFetch && filteredSpace.data) {
-      setCachedMapSpace({ scope: mapScope, space: filteredSpace.data });
-    }
-  }, [mapScope, needsFilteredFetch, filteredSpace.data, filteredSpace.error]);
-
+    useStickyValue(
+      activeFilterViewName ? `${spaceName}\0${activeFilterViewName}` : undefined,
+      filteredSpace.data?.filterParameters,
+      Boolean(filteredSpace.error),
+    ) ?? [];
+  const filteredMapSpace = useStickyValue(
+    needsFilteredFetch ? `${spaceName}\0${activeDefinition?.id ?? ''}\0${activeFilterViewName ?? ''}` : undefined,
+    filteredSpace.data,
+    Boolean(filteredSpace.error),
+  );
   // The unfiltered space stands in only for map views without a selection or filter view, never for a pending one.
-  const mapSpace = needsFilteredFetch
-    ? (filteredSpace.data ?? (cachedMapSpace?.scope === mapScope ? cachedMapSpace.space : undefined))
-    : fullSpace.data;
+  const mapSpace = needsFilteredFetch ? filteredMapSpace : fullSpace.data;
 
   // Validation runs only when the map view asks to show its results.
   const validationLevel = activeDefinition ? viewValidationLevel(activeDefinition, values) : 'off';
@@ -141,9 +124,6 @@ export function App() {
     setSpaceName(name);
   };
 
-  const showFilterControls = Boolean(requestedFilterViewName || availableFilterViews.length > 0);
-  const hasControls = Boolean(activeDefinition && activeDefinition.parameters.length > 0) || showFilterControls;
-
   return (
     <div className="app">
       <header className="bar">
@@ -173,21 +153,19 @@ export function App() {
         )}
         {isLoading && <span className="muted">Loading…</span>}
       </header>
-      {activeDefinition && hasControls && (
+      {activeDefinition && (
         <div className="params">
           <MapViewControls definition={activeDefinition} values={values} onChange={setValue} />
-          {showFilterControls && (
-            <FilterViewControls
-              parameters={filterParameters}
-              values={filterValues}
-              mode={effectiveFilterMode}
-              onChange={setFilterValue}
-              onModeChange={setFilterMode}
-              availableViews={availableFilterViews}
-              viewName={requestedFilterViewName}
-              onViewChange={setFilterView}
-            />
-          )}
+          <FilterViewControls
+            parameters={filterParameters}
+            values={filterValues}
+            mode={effectiveFilterMode}
+            onChange={setFilterValue}
+            onModeChange={setFilterMode}
+            availableViews={availableFilterViews}
+            viewName={requestedFilterViewName}
+            onViewChange={setFilterView}
+          />
         </div>
       )}
       {missingFilterViewName && (
