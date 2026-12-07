@@ -8,6 +8,7 @@ Before new work, read [docs/concepts.md](docs/concepts.md) for the terms (and th
 
 ```bash
 bun test && bun run typecheck && bun run lint
+bun run test:e2e          # Playwright end-to-end tests against the navigator app
 bun run test:package      # packs the library and the plugin, installs each in an empty project, typechecks a consumer and renders a page
 bun run build             # the library, then the navigator
 ```

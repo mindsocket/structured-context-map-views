@@ -47,8 +47,8 @@ export function App() {
   const fullSpace = useFetched(spaceName ? spaceUrl(spaceName) : undefined, fetchSpace);
 
   const applicableDefinitions = useMemo(
-    () => mapViewsForSchema(allDefinitions.data?.definitions ?? [], fullSpace.data?.schemaId),
-    [allDefinitions.data?.definitions, fullSpace.data?.schemaId],
+    () => (fullSpace.data ? mapViewsForSchema(allDefinitions.data?.definitions ?? [], fullSpace.data.schemaId) : []),
+    [allDefinitions.data?.definitions, fullSpace.data],
   );
   const activeDefinition = applicableDefinitions.find((d) => d.id === mapViewId) ?? applicableDefinitions[0];
   // Settle on the map view actually drawn, so the URL names it and a stale or missing `view` is replaced.
