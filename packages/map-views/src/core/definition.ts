@@ -47,6 +47,16 @@ export type Orientation = LayoutConfig<'tree'>['orientation'];
 
 export type FilterViewMode = NonNullable<FilledDefinition['filterView']>['mode'];
 
+/** Selected values per filter-view parameter name. */
+export type FilterParameterValues = Readonly<Record<string, readonly string[]>>;
+
+/** Reader-chosen filter view options. */
+export type FilterViewOptions = {
+  filterView?: string;
+  filterParams?: FilterParameterValues;
+  filterMode?: FilterViewMode;
+};
+
 /**
  * A validated map view definition. Plain data, so hosts can pass it across a server/browser
  * boundary. Settings in `source` may still be `{ $param }` bindings; {@link resolveRegions}

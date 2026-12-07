@@ -1,11 +1,9 @@
 import { useMemo } from 'react';
 import type { resolveFilterViewParameters } from 'structured-context/api';
-import type { FilterViewMode } from '../core/definition';
+import type { FilterParameterValues, FilterViewMode } from '../core/definition';
 import { ActionSurface, MultiSelectDropdown, SelectControl, ToolbarRow } from './ControlPrimitives';
 
 export type FilterParameterSpec = ReturnType<typeof resolveFilterViewParameters>[number];
-
-export type FilterParameterValues = Readonly<Record<string, readonly string[]>>;
 
 type Props = {
   /** Resolved parameter specs for the active filter view (from `resolveFilterViewParameters`). */

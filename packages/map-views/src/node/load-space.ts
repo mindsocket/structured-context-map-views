@@ -9,18 +9,14 @@ import {
   type SpaceGraph,
   type SpaceNode,
 } from 'structured-context/api';
-import type { FilterViewMode } from '../core/definition';
+import type { FilterViewMode, FilterViewOptions } from '../core/definition';
 
-type LoadMapViewSpaceOptions = {
+export type LoadMapViewSpaceOptions = FilterViewOptions & {
   readResult?: ReadSpaceResult;
   /** Pre-assembled unfiltered graph from `readResult`, avoiding re-assembly on filter updates. */
   fullGraph?: SpaceGraph;
   /** Static region selection filter (from `selectionFilter(definition, values)`). */
   regionFilter?: string;
-  filterView?: string;
-  filterParams?: Readonly<Record<string, readonly string[]>>;
-  /** Defaults to `'filter'`. */
-  filterMode?: FilterViewMode;
 };
 
 /**
@@ -31,6 +27,7 @@ export async function loadMapViewSpace(
   context: SpaceContext,
   options: LoadMapViewSpaceOptions = {},
 ): Promise<{
+  schemaId: string | undefined;
   graph: SpaceGraph;
   highlighted?: ReadonlySet<SpaceNode['id']>;
   filterParameters?: ReturnType<typeof resolveFilterViewParameters>;
@@ -80,6 +77,7 @@ export async function loadMapViewSpace(
   const availableFilterViews = Object.keys(context.views).sort((a, b) => a.localeCompare(b));
 
   return {
+    schemaId: context.schema.$id,
     graph,
     ...(filterIds && mode === 'highlight' && !skipHighlight
       ? { highlighted: filterIds as ReadonlySet<SpaceNode['id']> }

@@ -60,12 +60,13 @@ describe('loadMapViewSpace', () => {
         filterParams: { goal: ['g1.md'] },
         filterMode: 'filter',
       });
+      expect(filtered.schemaId).toBe('sctx://mv-load');
       expect([...filtered.graph.nodes.keys()].map(String)).toEqual(['t1.md']);
       expect(filtered.highlighted).toBeUndefined();
       expect(filtered.availableFilterViews).toEqual(['byGoal', 'tasksOnly']);
       expect(filtered.filterParameters?.map((p) => p.name)).toEqual(['goal']);
 
-      // Highlight mode with no declared parameters set leaves the map unhighlighted (even with an unrelated key).
+      // Highlight mode with no declared parameters set leaves no nodes highlighted (even with an unrelated key).
       const unhighlighted = await loadMapViewSpace(context, {
         regionFilter: 'tasksOnly',
         filterView: 'byGoal',
