@@ -18,6 +18,7 @@ jobs:
       - run: bun run --cwd packages/map-views build:library
       - run: bun run lint
       - run: bun run typecheck
+      - run: bun run check:hygiene
       - run: bun run test
       - run: bunx playwright install --with-deps chromium
         working-directory: apps/navigator

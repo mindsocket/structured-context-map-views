@@ -12,6 +12,9 @@
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "biome check",
     "lint:fix": "biome check --write",
+    "check:unused": "knip",
+    "check:duplicates": "jscpd",
+    "check:hygiene": "bun run check:unused && bun run check:duplicates",
     "test": "bun test",
     "test:e2e": "bun run --cwd apps/navigator test:e2e",
     "test:package": "bun run --cwd packages/map-views test:package && bun run --cwd packages/sctx-map-views test:package",
@@ -20,6 +23,8 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",
     "@types/bun": "^1.4.2",
+    "jscpd": "^5.4.3",
+    "knip": "^6.53.0",
     "lefthook": "^2.2.2",
     "typescript": "^7.0.2"
   }

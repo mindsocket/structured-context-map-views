@@ -1,0 +1,13 @@
+{
+  "path": [
+    "packages/map-views/src",
+    "packages/map-views/scripts",
+    "packages/sctx-map-views/src",
+    "packages/sctx-map-views/scripts",
+    "apps/navigator/src"
+  ],
+  "minTokens": 50,
+  "reporters": ["console"],
+  "noColors": true,
+  "exitCode": 1
+}
