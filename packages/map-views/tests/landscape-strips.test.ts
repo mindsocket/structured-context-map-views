@@ -176,6 +176,17 @@ describe('a strip joined through `via` (blueprint)', () => {
       tools.filter((t) => !reachedTools.has(t.title)).map((t) => t.title),
     );
   });
+
+  test('a layout dimension’s `edge` restricts the first hop of a `via` chain', () => {
+    const restricted = build(
+      layout([strip([step]), strip([level('Tool', { via: ['Step'] })])], { type: 'Stage', edge: { field: 'stage' } }),
+    );
+    expect(restricted.strips[1]!.cells.map(cellTitles)).toEqual(toolStrip!.cells.map(cellTitles));
+    const wrongEdge = build(
+      layout([strip([level('Tool', { via: ['Step'] })])], { type: 'Stage', edge: { field: 'tools' } }),
+    );
+    expect(wrongEdge.strips[0]!.cells.every((c) => c.children.length === 0)).toBe(true);
+  });
 });
 
 describe('a swimlane strip beside a strip joined through `via` (hybrid)', () => {

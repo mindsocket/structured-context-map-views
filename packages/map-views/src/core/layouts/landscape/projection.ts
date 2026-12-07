@@ -154,14 +154,13 @@ export function buildLandscape(graph: SpaceGraph, regionId: string, layout: Layo
     const nodeFilters = filters.filter((f): f is NodeFilter => 'node' in f);
     let reached: Candidate[];
     if (anchor !== undefined) {
-      reached = walkChain(anchor, level.via ?? [], level.type, level.edge?.field);
+      reached = walkChain(anchor, level.via ?? [], level.type, undefined, level.edge?.field);
     } else if (nodeFilters.length === 0) {
       reached = ofType(level.type).map((node) => ({ node, via: [] }));
     } else {
-      // PROTOTYPE: a dimension's `edge` applies to the last hop of a `via` chain, like a level's own,
-      // and the skipped nodes shown for `intermediate: breadcrumb` come from the layout dimension only.
+      // PROTOTYPE: the skipped nodes shown for `intermediate: breadcrumb` come from the layout dimension only.
       const [head, ...rest] = nodeFilters.map((f) =>
-        walkChain(f.node, level.via ?? [], level.type, f.edge ?? level.edge?.field),
+        walkChain(f.node, level.via ?? [], level.type, f.edge, f.edge !== undefined ? undefined : level.edge?.field),
       );
       reached = head!.filter((c) => rest.every((others) => others.some((o) => o.node.id === c.node.id)));
     }
@@ -192,16 +191,24 @@ export function buildLandscape(graph: SpaceGraph, regionId: string, layout: Layo
    * Follow edges from `anchor` through each `via` type to `target`, keeping the skipped nodes on
    * the way to each target node. Several chains to one target merge into one candidate.
    */
-  const walkChain = (anchor: SpaceNode, via: readonly string[], target: string, field: string | undefined) => {
+  const walkChain = (
+    anchor: SpaceNode,
+    via: readonly string[],
+    target: string,
+    firstField: string | undefined,
+    lastField: string | undefined,
+  ) => {
     let frontier = [{ node: anchor, trail: [] as SpaceNode[] }];
-    for (const type of via) {
+    via.forEach((type, i) => {
+      const hopField = i === 0 ? firstField : undefined;
       frontier = frontier.flatMap(({ node, trail }) =>
-        neighbours(node.id, type, undefined).map((next) => ({ node: next, trail: [...trail, next] })),
+        neighbours(node.id, type, hopField).map((next) => ({ node: next, trail: [...trail, next] })),
       );
-    }
+    });
+    const finalField = via.length === 0 ? (firstField ?? lastField) : lastField;
     const byTitle = new Map<string, Candidate>();
     for (const { node, trail } of frontier) {
-      for (const next of neighbours(node.id, target, field)) {
+      for (const next of neighbours(node.id, target, finalField)) {
         const candidate = byTitle.get(next.id) ?? { node: next, via: via.map((type) => ({ type, nodes: [] })) };
         trail.forEach((skipped, i) => {
           const step = candidate.via[i]!;
