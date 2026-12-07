@@ -7,6 +7,7 @@
     "dev": "bun run build:library && bun --bun vite",
     "build": "bun run build:library && bun --bun vite build",
     "build:library": "bun run --cwd ../../packages/map-views build",
+    "test:e2e": "bunx playwright test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -16,6 +17,7 @@
     "structured-context-map-views": "workspace:*"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
