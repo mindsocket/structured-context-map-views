@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Navigator filter views and highlight mode', () => {
-  test('default highlight filter view waits for a parameter, keeps the dropdown open across refetches, switches to filter mode, and persists in the URL', async ({
+  test('default highlight filter view waits for a parameter, keeps the dropdown open across filter evaluation, switches to filter mode, and persists in the URL', async ({
     page,
   }) => {
     await page.goto('/');
@@ -25,7 +25,7 @@ test.describe('Navigator filter views and highlight mode', () => {
     await expect(page.locator('[data-node-id="g2.md"]')).toHaveAttribute('data-highlighted', 'false');
     await expect(page.locator('[data-node-id="t2.md"]')).toHaveAttribute('data-highlighted', 'false');
 
-    // Dropdown stays open across the async refetch.
+    // Dropdown stays open across async filter evaluation.
     await expect(growthCheckbox).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(growthCheckbox).toBeHidden();

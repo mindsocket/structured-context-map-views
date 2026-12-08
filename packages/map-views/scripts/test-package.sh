@@ -19,7 +19,8 @@ bun add ./structured-context-map-views-*.tgz react react-dom structured-context 
 cat >consumer.tsx <<'EOF2'
 import {
   FilterViewControls,
-  type FilterViewOptions,
+  type FilterViewSelection,
+  type FilterViewState,
   MapView,
   MapViewControls,
   type MapViewDefinition,
@@ -27,13 +28,9 @@ import {
   type ParameterValues,
   parseMapViewDefinition,
   resolveFilterViewSelection,
-  useStickyValue,
+  useFilterView,
 } from 'structured-context-map-views';
-import {
-  type LoadMapViewSpaceOptions,
-  loadMapViewDefinitions,
-  loadMapViewSpace,
-} from 'structured-context-map-views/node';
+import { loadMapViewDefinitions } from 'structured-context-map-views/node';
 import 'structured-context-map-views/styles.css';
 
 declare const graph: Parameters<typeof MapView>[0]['graph'];
@@ -49,10 +46,10 @@ export const element = (
   </>
 );
 export const selection = resolveFilterViewSelection(definition, []);
-export const loader = loadMapViewSpace;
-export const filterOpts: FilterViewOptions = { filterMode: 'highlight' };
-export const loadOpts: LoadMapViewSpaceOptions = { ...filterOpts };
-export const stickyHook = useStickyValue;
+export const filterSelection: FilterViewSelection = { mode: 'highlight' };
+export function useFilterCheck(): FilterViewState {
+  return useFilterView(graph, undefined, definition, filterSelection);
+}
 EOF2
 echo '{ "compilerOptions": { "strict": true, "module": "esnext", "moduleResolution": "bundler", "target": "es2022", "jsx": "react-jsx", "noEmit": true, "skipLibCheck": false, "types": ["node"] }, "include": ["consumer.tsx", "*.d.ts"] }' >tsconfig.json
 echo 'declare module "*.css";' >css.d.ts

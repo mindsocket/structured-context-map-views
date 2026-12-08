@@ -1,12 +1,12 @@
-import type { SpaceGraph, SpaceNode } from 'structured-context/api';
+import type { SpaceGraph } from 'structured-context/api';
 import { spaceGraphFrom } from 'structured-context/browser';
-import type { FilterViewOptions, ValidationInput } from 'structured-context-map-views';
+import type { ValidationInput } from 'structured-context-map-views';
 import type { SpaceResponse } from './space-response';
 
-type Space = Omit<SpaceResponse, 'graph' | 'highlighted'> & {
+type Space = {
+  schemaId: string | undefined;
   graph: SpaceGraph;
   views?: SpaceResponse['graph']['views'];
-  highlighted?: ReadonlySet<SpaceNode['id']>;
 };
 
 /** A readable message for anything thrown: `String(error)` would prefix it with "Error: ". */
@@ -22,14 +22,11 @@ export async function fetchJson<T>(url: string): Promise<T> {
 }
 
 export async function fetchSpace(url: string): Promise<Space> {
-  const { schemaId, graph, highlighted, filterParameters, availableFilterViews } = await fetchJson<SpaceResponse>(url);
+  const { schemaId, graph } = await fetchJson<SpaceResponse>(url);
   return {
     schemaId,
     graph: spaceGraphFrom(graph),
     ...(graph.views !== undefined ? { views: graph.views } : {}),
-    ...(highlighted !== undefined ? { highlighted: new Set(highlighted as SpaceNode['id'][]) } : {}),
-    ...(filterParameters !== undefined ? { filterParameters } : {}),
-    ...(availableFilterViews !== undefined ? { availableFilterViews } : {}),
   };
 }
 
@@ -37,16 +34,4 @@ export const fetchValidation = (url: string) => fetchJson<ValidationInput>(url);
 
 export const validationUrl = (name: string) => `/api/validation?space=${encodeURIComponent(name)}`;
 
-export function spaceUrl(name: string, options: FilterViewOptions = {}): string {
-  const base = `/api/spaces/${encodeURIComponent(name)}`;
-  const params = new URLSearchParams();
-  if (options.filterView) params.set('filterView', options.filterView);
-  if (options.filterMode) params.set('filterMode', options.filterMode);
-  if (options.filterParams) {
-    for (const [key, values] of Object.entries(options.filterParams)) {
-      for (const value of values) params.append(`fp.${key}`, value);
-    }
-  }
-  const query = params.toString();
-  return query ? `${base}?${query}` : base;
-}
+export const spaceUrl = (name: string) => `/api/spaces/${encodeURIComponent(name)}`;
