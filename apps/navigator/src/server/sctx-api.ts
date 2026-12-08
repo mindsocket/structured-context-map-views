@@ -36,7 +36,6 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   // Mounted at /api/spaces, so req.url is "/" or "/<space>", optionally with query parameters.
   const url = new URL(req.url ?? '/', 'http://localhost');
   const spaceName = decodeURIComponent(url.pathname.slice(1));
-  const regionFilter = url.searchParams.get('regionFilter') || undefined;
   const filterView = url.searchParams.get('filterView') || undefined;
   const rawMode = url.searchParams.get('filterMode');
   if (rawMode !== null && rawMode !== 'filter' && rawMode !== 'highlight') {
@@ -68,7 +67,6 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
   try {
     const data = await loadSpace(spaceName, config, {
-      regionFilter,
       filterView,
       filterMode,
       ...(Object.keys(filterParams).length > 0 ? { filterParams } : {}),

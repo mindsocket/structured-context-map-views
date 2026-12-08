@@ -1,7 +1,7 @@
 {
   "schemaId": "sctx://wardley-mapping/wardley_map",
   "graph": {
-    "formatVersion": 1,
+    "formatVersion": 2,
     "hierarchies": [
       {
         "name": "value_chain",

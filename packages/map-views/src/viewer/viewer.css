@@ -53,6 +53,7 @@ body { background: var(--viewer-ground); color: var(--mv-color-ink); }
 .viewer-close { float: right; border: 0; background: none; color: inherit; font-size: 1.25rem; cursor: pointer; }
 .viewer-type { margin: 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mv-color-muted); }
 .viewer-muted { color: var(--mv-color-muted); }
+.viewer-notice { margin: 0; padding: 0.4rem 1rem; font-size: 0.85rem; border-bottom: 1px solid var(--mv-color-edge); }
 .viewer-message { padding: 1rem; }
 .viewer-results { margin: 0; padding: 0; list-style: none; }
 .viewer-results li { margin-bottom: 0.6rem; }

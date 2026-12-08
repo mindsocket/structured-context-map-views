@@ -1,10 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type SpaceGraph, type SpaceNode, spaceGraphFrom } from 'structured-context/browser';
+import {
+  resolveFilterViewParameters,
+  type SpaceGraph,
+  type SpaceNode,
+  spaceGraphFrom,
+} from 'structured-context/browser';
+import { FilterViewControls } from '../components/FilterViewControls';
 import { MapView } from '../components/MapView';
 import { MapViewControls } from '../components/MapViewControls';
 import { annotationsFrom } from '../core/annotations';
-import type { MapViewDefinition, ParameterValues } from '../core/definition';
+import {
+  type FilterParameterValues,
+  type FilterViewMode,
+  type MapViewDefinition,
+  normalizeFilterParams,
+  type ParameterValues,
+  resolveFilterViewSelection,
+  shouldSkipHighlight,
+  sortedFilterViewNames,
+} from '../core/definition';
 import type { SpaceSnapshot } from '../core/space-snapshot';
+import { evaluateFilterView } from './filter-view';
 
 /**
  * A page-filling viewer for one or more space snapshots. Hosts supply the snapshots and anything
@@ -23,15 +39,42 @@ export function Viewer({ spaces, cardLabel }: ViewerProps) {
   const [viewId, setViewId] = useState(space.definitions[0]?.id);
   const definition = space.definitions.find((d) => d.id === viewId) ?? space.definitions[0];
   const [values, setValues] = useState<ParameterValues>({});
+  const [filterView, setFilterView] = useState<string | null | undefined>();
+  const [filterMode, setFilterMode] = useState<FilterViewMode | undefined>();
+  const [filterValues, setFilterValues] = useState<FilterParameterValues>({});
   const [selectedId, setSelectedId] = useState<SpaceNode['id']>();
 
   const graph = useMemo(() => spaceGraphFrom(space.graph), [space]);
+  const views = space.graph.views;
+  const availableFilterViews = useMemo(() => sortedFilterViewNames(views), [views]);
+  const {
+    requested: requestedFilterViewName,
+    active: activeFilterViewName,
+    missing: missingFilterViewName,
+    mode: effectiveFilterMode,
+  } = resolveFilterViewSelection(definition, availableFilterViews, { view: filterView, mode: filterMode });
+  const filterParameters = useMemo(
+    () => (activeFilterViewName ? resolveFilterViewParameters({ views }, activeFilterViewName, graph) : []),
+    [activeFilterViewName, views, graph],
+  );
+  const {
+    graph: displayGraph,
+    highlighted,
+    error: filterError,
+  } = useViewerFilterView(graph, views, activeFilterViewName, filterValues, effectiveFilterMode, filterParameters);
+
   const annotated = useMemo(() => annotationsFrom(space.validation, graph), [space, graph]);
   const mapRef = useCardLabels(graph, definition, cardLabel);
 
   if (!definition) return <p className="viewer-message">No map views apply to the schema of "{space.space}".</p>;
   const selected = selectedId ? graph.nodes.get(selectedId) : undefined;
   const results = selected ? (annotated.annotations.get(selected.id) ?? []) : [];
+
+  const resetFilterState = () => {
+    setFilterView(undefined);
+    setFilterMode(undefined);
+    setFilterValues({});
+  };
 
   return (
     <div className="viewer-root">
@@ -45,6 +88,7 @@ export function Viewer({ spaces, cardLabel }: ViewerProps) {
               setSpaceName(next.space);
               setViewId(next.definitions[0]?.id);
               setValues({});
+              resetFilterState();
               setSelectedId(undefined);
             }}
           >
@@ -62,6 +106,7 @@ export function Viewer({ spaces, cardLabel }: ViewerProps) {
             onChange={(e) => {
               setViewId(e.target.value);
               setValues({});
+              resetFilterState();
             }}
           >
             {space.definitions.map((d) => (
@@ -76,17 +121,43 @@ export function Viewer({ spaces, cardLabel }: ViewerProps) {
           values={values}
           onChange={(name, value) => setValues((prev) => ({ ...prev, [name]: value }))}
         />
+        <FilterViewControls
+          parameters={filterParameters}
+          values={filterValues}
+          mode={effectiveFilterMode}
+          onChange={(name, next) => setFilterValues((prev) => ({ ...prev, [name]: next }))}
+          onModeChange={setFilterMode}
+          availableViews={availableFilterViews}
+          viewName={requestedFilterViewName}
+          onViewChange={(name) => {
+            setFilterView(name ?? null);
+            setFilterValues({});
+          }}
+        />
       </header>
+      {missingFilterViewName && (
+        <p className="viewer-notice viewer-muted" role="status">
+          Filter view "{missingFilterViewName}" is not defined in this space or its schema.
+        </p>
+      )}
+      {filterError && (
+        <p className="viewer-notice viewer-error" role="alert">
+          {filterError}
+        </p>
+      )}
       <div className="viewer-body">
-        {/* PROTOTYPE: static viewer does not evaluate `select.filter` or `filterView` yet (#55). */}
         <div className="viewer-map" ref={mapRef}>
-          <MapView
-            definition={definition}
-            graph={graph}
-            values={values}
-            annotations={annotated.annotations}
-            onNodeSelect={(node) => setSelectedId(node.id)}
-          />
+          {displayGraph && (
+            <MapView
+              definition={definition}
+              graph={displayGraph}
+              values={values}
+              views={views}
+              annotations={annotated.annotations}
+              highlighted={highlighted}
+              onNodeSelect={(node) => setSelectedId(node.id)}
+            />
+          )}
         </div>
         {(selected || annotated.unattached.length > 0) && (
           <aside className="viewer-panel" aria-label="Validation results">
@@ -197,4 +268,80 @@ function useCardLabels(
     return () => observer.disconnect();
   }, [graph, definition, cardLabel]);
   return ref;
+}
+
+type ViewerFilterResult = {
+  graph: SpaceGraph;
+  views: SpaceSnapshot['graph']['views'];
+  filterView: string;
+  filterValues: FilterParameterValues;
+  mode: FilterViewMode;
+  result?: SpaceGraph;
+  highlighted?: ReadonlySet<SpaceNode['id']>;
+  error?: string;
+};
+
+function useViewerFilterView(
+  graph: SpaceGraph,
+  views: SpaceSnapshot['graph']['views'],
+  filterView: string | undefined,
+  filterValues: FilterParameterValues,
+  mode: FilterViewMode,
+  filterParameters: ReturnType<typeof resolveFilterViewParameters>,
+): { graph: SpaceGraph | undefined; highlighted?: ReadonlySet<SpaceNode['id']>; error?: string } {
+  const [state, setState] = useState<ViewerFilterResult>();
+  const skip = !filterView || shouldSkipHighlight(mode, filterParameters, normalizeFilterParams(filterValues));
+
+  useEffect(() => {
+    if (skip || !filterView) return;
+    let cancelled = false;
+    evaluateFilterView(graph, views, { filterView, filterParams: filterValues, filterMode: mode })
+      .then((evaluated) => {
+        if (!cancelled) {
+          setState({
+            graph,
+            views,
+            filterView,
+            filterValues,
+            mode,
+            result: evaluated.graph,
+            highlighted: evaluated.highlighted,
+          });
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const message = err instanceof Error ? err.message : String(err);
+          setState({
+            graph,
+            views,
+            filterView,
+            filterValues,
+            mode,
+            error: `Failed to apply filter view "${filterView}": ${message}`,
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [skip, graph, views, filterView, filterValues, mode]);
+
+  if (skip) return { graph };
+  if (
+    state &&
+    state.graph === graph &&
+    state.views === views &&
+    state.filterView === filterView &&
+    state.filterValues === filterValues &&
+    state.mode === mode
+  ) {
+    return {
+      graph:
+        state.error && mode === 'filter' ? undefined : (state.result ?? (mode === 'highlight' ? graph : undefined)),
+      highlighted: state.highlighted,
+      error: state.error,
+    };
+  }
+  return { graph: mode === 'highlight' ? graph : undefined };
 }

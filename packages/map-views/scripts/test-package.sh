@@ -27,7 +27,6 @@ import {
   type ParameterValues,
   parseMapViewDefinition,
   resolveFilterViewSelection,
-  selectionFilter,
   useStickyValue,
 } from 'structured-context-map-views';
 import {
@@ -49,11 +48,10 @@ export const element = (
     <MapView definition={definition!} graph={graph} values={values} onNodeSelect={() => {}} />
   </>
 );
-export const filter = selectionFilter(definition!, values);
 export const selection = resolveFilterViewSelection(definition, []);
 export const loader = loadMapViewSpace;
 export const filterOpts: FilterViewOptions = { filterMode: 'highlight' };
-export const loadOpts: LoadMapViewSpaceOptions = { ...filterOpts, regionFilter: filter };
+export const loadOpts: LoadMapViewSpaceOptions = { ...filterOpts };
 export const stickyHook = useStickyValue;
 EOF2
 echo '{ "compilerOptions": { "strict": true, "module": "esnext", "moduleResolution": "bundler", "target": "es2022", "jsx": "react-jsx", "noEmit": true, "skipLibCheck": false, "types": ["node"] }, "include": ["consumer.tsx", "*.d.ts"] }' >tsconfig.json

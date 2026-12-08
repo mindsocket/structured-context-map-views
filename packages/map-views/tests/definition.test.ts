@@ -6,7 +6,6 @@ import {
   resolveFilterViewSelection,
   resolveParameterValues,
   resolveRegions,
-  selectionFilter,
 } from '../src/core/definition';
 import { SCHEMA_URL } from '../src/core/schema/schema-url';
 
@@ -155,15 +154,6 @@ describe('parseMapViewDefinition', () => {
     ],
   ])('rejects %s', (source, message) => {
     expect(() => parseMapViewDefinition('t', source)).toThrow(message);
-  });
-
-  test("exposes the first region's filter for hosts to apply", () => {
-    expect(selectionFilter(parseMapViewDefinition('t', minimal))).toBeUndefined();
-    const filtered = parseMapViewDefinition(
-      't',
-      `{ $id: 'sctx-map-view://t', schema: 'x', regions: [{ id: 'a', select: { filter: 'my-view' }, layout: { type: 'tree' } }] }`,
-    );
-    expect(selectionFilter(filtered)).toBe('my-view');
   });
 
   test('parsed definitions survive a JSON round trip', () => {

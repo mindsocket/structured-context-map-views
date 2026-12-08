@@ -201,14 +201,28 @@ export function resolveRegions(definition: MapViewDefinition, values: ParameterV
   return (filled as FilledDefinition).regions as Region[];
 }
 
-/**
- * The filter selecting the nodes a map view shows, if any. Hosts apply it when loading the space.
- * PROTOTYPE: filters are evaluated by the host, not per region in the browser, because
- * structured-context's filter evaluator can't yet be bundled for a browser (its only entry point,
- * `structured-context/api`, imports Node built-ins). That's fine while only the first region renders.
- */
-export function selectionFilter(definition: MapViewDefinition, values: ParameterValues = {}): string | undefined {
-  return resolveRegions(definition, values)[0]?.select?.filter;
+/** Copy non-empty parameter value lists into a mutable record for structured-context's filter API. */
+export function normalizeFilterParams(params: FilterParameterValues | undefined): Record<string, string[]> {
+  const normalized: Record<string, string[]> = {};
+  for (const [key, vals] of Object.entries(params ?? {})) {
+    if (vals.length > 0) normalized[key] = [...vals];
+  }
+  return normalized;
+}
+
+/** Highlighting everything before a declared parameter is chosen adds noise; wait until one is set. */
+export function shouldSkipHighlight(
+  mode: FilterViewMode,
+  parameters: readonly { name: string }[],
+  params: Readonly<Record<string, readonly string[]>>,
+): boolean {
+  return (
+    mode === 'highlight' && parameters.length > 0 && !parameters.some((param) => (params[param.name]?.length ?? 0) > 0)
+  );
+}
+
+export function sortedFilterViewNames(views: Readonly<Record<string, unknown>> | undefined): string[] {
+  return Object.keys(views ?? {}).sort((a, b) => a.localeCompare(b));
 }
 
 /**

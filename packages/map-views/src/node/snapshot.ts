@@ -32,7 +32,7 @@ export async function exportSnapshot(
   return {
     space: spaceName,
     schemaId,
-    graph: exportSpaceGraph(graph.nodes.values(), context.schema.metadata),
+    graph: exportSpaceGraph(graph.nodes.values(), context.schema.metadata, { views: context.views }),
     validation: { issues: validation.issues },
     definitions: mapViewsForSchema(loadMapViewDefinitions(config, { configDir }), schemaId),
   };

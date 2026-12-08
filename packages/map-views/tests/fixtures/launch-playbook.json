@@ -1,7 +1,7 @@
 {
   "schemaId": "sctx://launch_playbook",
   "graph": {
-    "formatVersion": 1,
+    "formatVersion": 2,
     "hierarchies": [
       {
         "name": "launch_playbook",
