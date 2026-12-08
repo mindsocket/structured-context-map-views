@@ -38,7 +38,6 @@ export {
   parseMapViewDefinition,
   resolveFilterViewSelection,
   resolveParameterValues,
-  selectionFilter,
   viewValidationLevel,
 } from './core/definition';
 export { buildTree, type Tree, type TreeOccurrence } from './core/layouts/tree/projection';

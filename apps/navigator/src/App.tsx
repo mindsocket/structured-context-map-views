@@ -8,7 +8,6 @@ import {
   type MapViewDefinition,
   mapViewsForSchema,
   resolveFilterViewSelection,
-  selectionFilter,
   useStickyValue,
   viewValidationLevel,
 } from 'structured-context-map-views';
@@ -56,7 +55,6 @@ export function App() {
     if (activeDefinition && activeDefinition.id !== mapViewId) setMapViewId(activeDefinition.id);
   }, [activeDefinition, mapViewId, setMapViewId]);
 
-  const selectionExpression = activeDefinition ? selectionFilter(activeDefinition, values) : undefined;
   const availableFilterViews = fullSpace.data?.availableFilterViews ?? [];
   const {
     requested: requestedFilterViewName,
@@ -68,14 +66,13 @@ export function App() {
     mode: filterMode,
   });
 
-  const needsFilteredFetch = Boolean(selectionExpression || activeFilterViewName);
+  const needsFilteredFetch = Boolean(activeFilterViewName);
   const filteredSpace = useFetched(
     spaceName && needsFilteredFetch
       ? spaceUrl(spaceName, {
-          regionFilter: selectionExpression,
           filterView: activeFilterViewName,
-          filterMode: activeFilterViewName ? effectiveFilterMode : undefined,
-          filterParams: activeFilterViewName ? filterValues : undefined,
+          filterMode: effectiveFilterMode,
+          filterParams: filterValues,
         })
       : undefined,
     fetchSpace,
@@ -196,6 +193,7 @@ export function App() {
               definition={activeDefinition}
               graph={mapSpace.graph}
               values={values}
+              views={mapSpace.views}
               annotations={annotations}
               highlighted={mapSpace.highlighted}
               onNodeSelect={setSelectedNode}

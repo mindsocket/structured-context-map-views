@@ -25,7 +25,10 @@ for (const arg of process.argv.slice(2)) {
   setConfigPath(resolve(configPath));
   const context = createSpaceContext(space, loadConfig());
   const graph = await assembleSpaceGraph(context);
-  const data = { schemaId: context.schema.$id, graph: exportSpaceGraph(graph.nodes.values(), context.schema.metadata) };
+  const data = {
+    schemaId: context.schema.$id,
+    graph: exportSpaceGraph(graph.nodes.values(), context.schema.metadata, { views: context.views }),
+  };
   const file = join(outDir, `${space}.json`);
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
   console.log(`${space}: ${data.graph.nodes.length} nodes → ${file}`);
