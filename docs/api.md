@@ -5,32 +5,45 @@ The library is pre-1.0: its exports may change between minor versions.
 | Entry point | Contents |
 |---|---|
 | `structured-context-map-views` | Rendering a map view, its parameter controls, and parsing definitions |
-| `structured-context-map-views/node` | Finding definitions on disk and deriving filtered/highlighted space graphs. Node only |
+| `structured-context-map-views/node` | Finding definitions on disk. Node only |
 | `structured-context-map-views/html` | Writing a self-contained page: `fillPage` and `readDefinitionFolders`. Node only |
 | `structured-context-map-views/styles.css` | Prebuilt styles, required by the components |
 
 ## Rendering a map view
 
 ```tsx
-import { FilterViewControls, MapView, MapViewControls } from 'structured-context-map-views';
+import { FilterViewControls, MapView, MapViewControls, useFilterView } from 'structured-context-map-views';
 import 'structured-context-map-views/styles.css';
 
+const filter = useFilterView(graph, views, definition, { view: filterView, mode: filterMode, values: filterValues });
+
 <MapViewControls definition={definition} values={values} onChange={(name, value) => setValues({ ...values, [name]: value })} />
-<FilterViewControls parameters={filterParameters} values={filterValues} mode={filterMode} onChange={setFilterValue} onModeChange={setFilterMode} />
-<MapView definition={definition} graph={graph} values={values} views={views} highlighted={highlighted} onNodeSelect={(node) => open(node)} />
+<FilterViewControls
+  parameters={filter.parameters}
+  values={filterValues}
+  mode={filter.mode}
+  onChange={setFilterValue}
+  onModeChange={setFilterMode}
+  availableViews={filter.availableViews}
+  viewName={filter.requestedView}
+  onViewChange={setFilterView}
+/>
+{filter.graph && (
+  <MapView definition={definition} graph={filter.graph} values={values} views={views} highlighted={filter.highlighted} onNodeSelect={(node) => open(node)} />
+)}
 ```
 
-`graph` is a structured-context `SpaceGraph` (see [Data](#data)); `values` and the controls' `onChange` belong to the host. Pass `views` (named filter views from `SpaceGraphData.views` or `SpaceContext.views`) so `MapView` can evaluate a region's `select.filter` when it names a filter view. Pass `annotations` to show validation results (see [Validation results](#validation-results)), and `highlighted` to emphasise matching nodes while dimming the rest. `focus` and `onFocusChange` set and follow the [focus](concepts.md#focus), for layouts arranged around one node.
+`graph` is a structured-context `SpaceGraph` (see [Data](#data)); `values` and the controls' `onChange` belong to the host. `useFilterView` resolves the active filter view against the definition's default and the space's `views`, computes parameter options, and evaluates filter or highlight mode in the browser (leaving `filter.graph` undefined while a filter-mode evaluation is pending or failed). Pass `views` (named filter views from `SpaceGraphData.views` or `SpaceContext.views`) to `MapView` as well so it can evaluate a region's `select.filter` when it names a filter view. Pass `annotations` to show validation results (see [Validation results](#validation-results)), and `highlighted` to emphasise matching nodes while dimming the rest. `focus` and `onFocusChange` set and follow the [focus](concepts.md#focus), for layouts arranged around one node.
 
-A host that lays out the controls itself builds them from `useParameterControls` and `ParameterInput`. Hosts that reload filtered spaces asynchronously can use `useStickyValue` to keep filter dropdowns and the active map view mounted during in-flight reloads for the same space and map view.
+A host that lays out the controls itself builds them from `useParameterControls` and `ParameterInput`.
 
 ## Definitions
 
-A Node host loads definitions with `loadMapViewDefinitions` (from `/node`; see [where definitions are found](definitions.md#where-definitions-are-found)) and lists those for the space's schema with `mapViewsForSchema(definitions, context.schema.$id)`. Browser-only hosts get the result from a server. After the reader picks a map view and its parameters, resolve the active filter view with `resolveFilterViewSelection(definition, availableViews, saved)`, and skip validation when `viewValidationLevel(definition, values)` is `off`.
+A Node host loads definitions with `loadMapViewDefinitions` (from `/node`; see [where definitions are found](definitions.md#where-definitions-are-found)) and lists those for the space's schema with `mapViewsForSchema(definitions, context.schema.$id)`. Browser-only hosts get the result from a server. Skip validation when `viewValidationLevel(definition, values)` is `off`.
 
 ## Data
 
-Map views take structured-context's `SpaceGraph`. A Node host passes the graph `loadMapViewSpace` (from `/node`) returns — which also applies an active filter view to produce highlight ids and parameter options — or `assembleSpaceGraph` directly when no filter view is used. A host whose server and browser are separate sends the wire format: `exportSpaceGraph` on the server (with `views`), `spaceGraphFrom` (from `structured-context/browser`) in the browser; see `apps/navigator/src/server/load-space.ts`.
+Map views take structured-context's `SpaceGraph`. A Node host passes the unfiltered graph from `assembleSpaceGraph` alongside `context.views`. A host whose server and browser are separate sends the wire format: `exportSpaceGraph` on the server (with `views`), `spaceGraphFrom` (from `structured-context/browser`) in the browser; see `apps/navigator/src/server/load-space.ts`.
 
 ## The `export` command
 

@@ -7,8 +7,7 @@ import {
   MapViewControls,
   type MapViewDefinition,
   mapViewsForSchema,
-  resolveFilterViewSelection,
-  useStickyValue,
+  useFilterView,
   viewValidationLevel,
 } from 'structured-context-map-views';
 import { fetchJson, fetchSpace, fetchValidation, spaceUrl, validationUrl } from './api';
@@ -42,7 +41,6 @@ export function App() {
 
   const spaceList = useFetched('/api/spaces', fetchJson<SpaceListItem[]>);
   const allDefinitions = useFetched('/api/map-views', fetchJson<MapViewsResponse>);
-  // The whole space, unfiltered: gives the schema (to pick map views) and the nodes validation results attach to.
   const fullSpace = useFetched(spaceName ? spaceUrl(spaceName) : undefined, fetchSpace);
 
   const applicableDefinitions = useMemo(
@@ -55,42 +53,11 @@ export function App() {
     if (activeDefinition && activeDefinition.id !== mapViewId) setMapViewId(activeDefinition.id);
   }, [activeDefinition, mapViewId, setMapViewId]);
 
-  const availableFilterViews = fullSpace.data?.availableFilterViews ?? [];
-  const {
-    requested: requestedFilterViewName,
-    active: activeFilterViewName,
-    missing: missingFilterViewName,
-    mode: effectiveFilterMode,
-  } = resolveFilterViewSelection(activeDefinition, fullSpace.data?.availableFilterViews, {
+  const filter = useFilterView(fullSpace.data?.graph, fullSpace.data?.views, activeDefinition, {
     view: filterView,
     mode: filterMode,
+    values: filterValues,
   });
-
-  const needsFilteredFetch = Boolean(activeFilterViewName);
-  const filteredSpace = useFetched(
-    spaceName && needsFilteredFetch
-      ? spaceUrl(spaceName, {
-          filterView: activeFilterViewName,
-          filterMode: effectiveFilterMode,
-          filterParams: filterValues,
-        })
-      : undefined,
-    fetchSpace,
-  );
-  // Keep filter dropdowns and the active map view mounted while reloads run for the same space and map view.
-  const filterParameters =
-    useStickyValue(
-      activeFilterViewName ? `${spaceName}\0${activeFilterViewName}` : undefined,
-      filteredSpace.data?.filterParameters,
-      Boolean(filteredSpace.error),
-    ) ?? [];
-  const filteredMapSpace = useStickyValue(
-    needsFilteredFetch ? `${spaceName}\0${activeDefinition?.id ?? ''}\0${activeFilterViewName ?? ''}` : undefined,
-    filteredSpace.data,
-    Boolean(filteredSpace.error),
-  );
-  // The unfiltered space stands in only for map views without a selection or filter view, never for a pending one.
-  const mapSpace = needsFilteredFetch ? filteredMapSpace : fullSpace.data;
 
   // Validation runs only when the map view asks to show its results.
   const validationLevel = activeDefinition ? viewValidationLevel(activeDefinition, values) : 'off';
@@ -107,14 +74,8 @@ export function App() {
     [fullSpace.data, validationResults.data],
   );
 
-  const isLoading =
-    spaceList.loading ||
-    allDefinitions.loading ||
-    fullSpace.loading ||
-    (needsFilteredFetch && filteredSpace.loading) ||
-    validationResults.loading;
-  const error =
-    spaceList.error ?? allDefinitions.error ?? fullSpace.error ?? filteredSpace.error ?? validationResults.error;
+  const isLoading = spaceList.loading || allDefinitions.loading || fullSpace.loading || validationResults.loading;
+  const error = spaceList.error ?? allDefinitions.error ?? fullSpace.error ?? filter.error ?? validationResults.error;
 
   const chooseSpace = (name: string) => {
     setSelectedNode(undefined);
@@ -154,20 +115,20 @@ export function App() {
         <div className="params">
           <MapViewControls definition={activeDefinition} values={values} onChange={setValue} />
           <FilterViewControls
-            parameters={filterParameters}
+            parameters={filter.parameters}
             values={filterValues}
-            mode={effectiveFilterMode}
+            mode={filter.mode}
             onChange={setFilterValue}
             onModeChange={setFilterMode}
-            availableViews={availableFilterViews}
-            viewName={requestedFilterViewName}
+            availableViews={filter.availableViews}
+            viewName={filter.requestedView}
             onViewChange={setFilterView}
           />
         </div>
       )}
-      {missingFilterViewName && (
+      {filter.missingView && (
         <p className="notice muted" role="status">
-          Filter view "{missingFilterViewName}" is not defined in this space or its schema.
+          Filter view "{filter.missingView}" is not defined in this space or its schema.
         </p>
       )}
       {error && (
@@ -188,14 +149,14 @@ export function App() {
       )}
       <main>
         <div className="map">
-          {mapSpace && activeDefinition && (
+          {filter.graph && activeDefinition && (
             <MapView
               definition={activeDefinition}
-              graph={mapSpace.graph}
+              graph={filter.graph}
               values={values}
-              views={mapSpace.views}
+              views={fullSpace.data?.views}
               annotations={annotations}
-              highlighted={mapSpace.highlighted}
+              highlighted={filter.highlighted}
               onNodeSelect={setSelectedNode}
               focus={(focus || undefined) as SpaceNode['id'] | undefined}
               onFocusChange={setFocus}

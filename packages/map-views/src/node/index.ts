@@ -5,8 +5,6 @@ import { type Config, PLUGIN_PREFIX, resolveConfigPath, resolvePluginDir, resour
 import type { MapViewDefinition } from '../core/definition';
 import { type DefinitionSource, readDefinitionFolders } from './read-definitions';
 
-export { type LoadMapViewSpaceOptions, loadMapViewSpace } from './load-space';
-
 /**
  * Node-only: finds map view definitions the way structured-context finds plugin schemas.
  * Browser-only hosts receive the result from a server, like graph data.

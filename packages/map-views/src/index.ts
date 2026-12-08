@@ -12,8 +12,12 @@ export {
   SelectParameterInput,
   ToggleParameterInput,
 } from './components/ParameterInputs';
+export {
+  type FilterViewSelection,
+  type FilterViewState,
+  useFilterView,
+} from './components/useFilterView';
 export { type ParameterControlState, useParameterControls } from './components/useParameterControls';
-export { useStickyValue } from './components/useStickyValue';
 export {
   type AnnotationIndex,
   type AnnotationSource,
@@ -27,7 +31,6 @@ export {
 export {
   type FilterParameterValues,
   type FilterViewMode,
-  type FilterViewOptions,
   MAP_VIEW_SCHEMAS,
   type MapViewDefinition,
   MapViewDefinitionError,

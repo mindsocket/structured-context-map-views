@@ -33,27 +33,9 @@ export function sctxApi(): Plugin {
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse) {
-  // Mounted at /api/spaces, so req.url is "/" or "/<space>", optionally with query parameters.
+  // Mounted at /api/spaces, so req.url is "/" or "/<space>".
   const url = new URL(req.url ?? '/', 'http://localhost');
   const spaceName = decodeURIComponent(url.pathname.slice(1));
-  const filterView = url.searchParams.get('filterView') || undefined;
-  const rawMode = url.searchParams.get('filterMode');
-  if (rawMode !== null && rawMode !== 'filter' && rawMode !== 'highlight') {
-    sendJson(res, 400, { error: `Invalid filterMode "${rawMode}". Expected "filter" or "highlight".` });
-    return;
-  }
-  const filterMode = rawMode ?? undefined;
-
-  const filterParams: Record<string, string[]> = Object.create(null);
-  for (const [key, value] of url.searchParams) {
-    if (!key.startsWith('fp.')) continue;
-    const paramName = key.slice(3);
-    if (!paramName) continue;
-    const list = filterParams[paramName];
-    if (list) list.push(value);
-    else filterParams[paramName] = [value];
-  }
-
   const config = loadConfig();
 
   if (!spaceName) {
@@ -66,19 +48,10 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   }
 
   try {
-    const data = await loadSpace(spaceName, config, {
-      filterView,
-      filterMode,
-      ...(Object.keys(filterParams).length > 0 ? { filterParams } : {}),
-    });
-    sendJson(res, 200, data);
+    sendJson(res, 200, await loadSpace(spaceName, config));
   } catch (err) {
     if (err instanceof SctxError && err.code === 'E_SPACE_NOT_FOUND') {
       sendJson(res, 404, { error: err.message });
-      return;
-    }
-    if (err instanceof SctxError && (err.code === 'E_INVALID_OPTIONS' || err.code === 'E_CONFIG_INVALID')) {
-      sendJson(res, 400, { error: err.message });
       return;
     }
     throw err;
