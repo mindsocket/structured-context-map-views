@@ -168,9 +168,9 @@ describe('mapViewsForSchema', () => {
       id,
       `{ $id: 'sctx-map-view://${id}', ${schema ? `schema: '${schema}', ` : ''}regions: [{ id: 'a', layout: { type: 'tree' } }] }`,
     );
-  const definitions = [def('a', 'x'), def('b', 'y'), def('any')];
+  const definitions = [def('any'), def('a', 'x'), def('b', 'y')];
 
-  test('includes definitions without a schema, for every schema', () => {
+  test("puts the schema's own definitions before those for every schema", () => {
     expect(mapViewsForSchema(definitions, 'x').map((d) => d.title)).toEqual(['a', 'any']);
     expect(mapViewsForSchema(definitions, undefined).map((d) => d.title)).toEqual(['any']);
   });
