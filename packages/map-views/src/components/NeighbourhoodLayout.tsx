@@ -5,7 +5,7 @@ import { buildNeighbourhood, type Neighbour } from '../core/layouts/neighbourhoo
 import { ConnectorOverlay } from './ConnectorOverlay';
 import { useHighlighted } from './highlight-context';
 import { type LayoutProps, useOccurrenceElements } from './layout';
-import { NodeComponent } from './NodeComponent';
+import { NodeComponent, ShapeLabel } from './NodeComponent';
 
 // The most nodes across in the zones above and below, and down in the zones at the sides.
 const ACROSS = 3;
@@ -42,13 +42,11 @@ export function NeighbourhoodLayout({
     onFocusChange?.(node.id);
   };
   const cell = (item: { key: string; node: SpaceNode }) => (
-    <div
-      key={item.key}
-      ref={register(item.key)}
-      className="mv:relative mv:z-10"
-      data-occurrence={`${instanceId}${item.key}`}
-    >
-      <NodeComponent node={item.node} repeat={false} nodes={region.nodes} onSelect={select} />
+    <div key={item.key} className="mv:relative mv:z-10 mv:flex mv:items-center mv:gap-1">
+      <div ref={register(item.key)} data-occurrence={`${instanceId}${item.key}`}>
+        <NodeComponent node={item.node} repeat={false} nodes={region.nodes} onSelect={select} />
+      </div>
+      {region.nodes.style === 'shape' && <ShapeLabel node={item.node} />}
     </div>
   );
   // A zone wraps into a few rows or columns, so a large one doesn't push the focus off screen.

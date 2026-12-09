@@ -50,7 +50,7 @@ export function GraphLayout({ graph, region, instanceId, onNodeSelect }: LayoutP
         <div
           key={key}
           data-occurrence={`${instanceId}${key}`}
-          className={`mv:absolute mv:flex mv:items-center mv:gap-1 ${shape ? 'mv:-translate-x-3 mv:-translate-y-3' : 'mv:-translate-x-1/2 mv:-translate-y-1/2'}`}
+          className={`mv:absolute mv:flex mv:items-center mv:gap-1 ${shape ? 'mv:-translate-x-1.5 mv:-translate-y-1.5' : 'mv:-translate-x-1/2 mv:-translate-y-1/2'}`}
           style={{ left: x, top: y }}
         >
           <div ref={register(key)}>

@@ -5,7 +5,7 @@ import { buildLandscape, type LandscapeGroup, type LandscapeOccurrence } from '.
 import { ActionSurface } from './ControlPrimitives';
 import { highlightAttr, useHighlighted } from './highlight-context';
 import type { LayoutProps } from './layout';
-import { NodeComponent, NodeEyebrow } from './NodeComponent';
+import { NodeComponent, NodeEyebrow, ShapeLabel } from './NodeComponent';
 
 type Level = LayoutConfig<'landscape'>['strips'][number]['group'][number];
 
@@ -68,7 +68,10 @@ export function LandscapeLayout({ graph, region, instanceId, onNodeSelect }: Lay
     if (occurrence.item.kind === 'node' && isLeaf(occurrence.level)) {
       return (
         <li key={occurrence.key} {...marker} className="mv:flex mv:flex-col mv:gap-0.5">
-          <NodeComponent node={occurrence.item.node} repeat={repeat} nodes={region.nodes} onSelect={onNodeSelect} />
+          <div className="mv:flex mv:items-center mv:gap-1">
+            <NodeComponent node={occurrence.item.node} repeat={repeat} nodes={region.nodes} onSelect={onNodeSelect} />
+            {region.nodes.style === 'shape' && <ShapeLabel node={occurrence.item.node} />}
+          </div>
           {breadcrumb(occurrence, levels, highlightAttr(highlighted, occurrence.item.node.id))}
         </li>
       );

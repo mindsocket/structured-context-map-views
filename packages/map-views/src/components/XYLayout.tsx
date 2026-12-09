@@ -39,7 +39,7 @@ export function XYLayout({ graph, region, instanceId, onNodeSelect }: LayoutProp
               <div
                 key={point.key}
                 data-occurrence={`${instanceId}${point.key}`}
-                className={`mv:absolute mv:flex mv:items-center mv:gap-1 ${shape ? 'mv:-translate-x-3 mv:translate-y-3' : 'mv:-translate-x-1/2 mv:translate-y-1/2'}`}
+                className={`mv:absolute mv:flex mv:items-center mv:gap-1 ${shape ? 'mv:-translate-x-1.5 mv:translate-y-1.5' : 'mv:-translate-x-1/2 mv:translate-y-1/2'}`}
                 style={{ left: `${point.x * 100}%`, bottom: `${point.y * 100}%` }}
               >
                 <div ref={register(point.key)}>
