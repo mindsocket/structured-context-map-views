@@ -172,6 +172,9 @@ describe('mapViewsForSchema', () => {
 
   test("puts the schema's own definitions before those for every schema", () => {
     expect(mapViewsForSchema(definitions, 'x').map((d) => d.title)).toEqual(['a', 'any']);
+  });
+
+  test('gives a space without a schema only the definitions for every schema', () => {
     expect(mapViewsForSchema(definitions, undefined).map((d) => d.title)).toEqual(['any']);
   });
 });
