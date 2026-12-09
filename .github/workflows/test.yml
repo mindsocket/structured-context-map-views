@@ -7,6 +7,38 @@ on:
   workflow_call:
 
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/map-views build:library
+      - id: lint
+        run: bun run lint
+        continue-on-error: true
+      - id: typecheck
+        run: bun run typecheck
+        continue-on-error: true
+      - id: hygiene
+        run: bun run check:hygiene
+        continue-on-error: true
+      - name: Fail if any check failed
+        if: steps.lint.outcome == 'failure' || steps.typecheck.outcome == 'failure' || steps.hygiene.outcome == 'failure'
+        env:
+          LINT: ${{ steps.lint.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          HYGIENE: ${{ steps.hygiene.outcome }}
+        run: |
+          failed=""
+          [ "$LINT" = "failure" ] && failed="$failed lint"
+          [ "$TYPECHECK" = "failure" ] && failed="$failed typecheck"
+          [ "$HYGIENE" = "failure" ] && failed="$failed check:hygiene"
+          echo "::error::Failed checks:$failed"
+          exit 1
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -16,11 +48,33 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run --cwd packages/map-views build:library
-      - run: bun run lint
-      - run: bun run typecheck
-      - run: bun run check:hygiene
-      - run: bun run test
+      - id: unit
+        run: bun run test
+        continue-on-error: true
+      - id: package
+        run: bun run test:package
+        continue-on-error: true
+      - name: Fail if any test failed
+        if: steps.unit.outcome == 'failure' || steps.package.outcome == 'failure'
+        env:
+          UNIT: ${{ steps.unit.outcome }}
+          PACKAGE: ${{ steps.package.outcome }}
+        run: |
+          failed=""
+          [ "$UNIT" = "failure" ] && failed="$failed test"
+          [ "$PACKAGE" = "failure" ] && failed="$failed test:package"
+          echo "::error::Failed tests:$failed"
+          exit 1
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/map-views build:library
       - run: bunx playwright install --with-deps chromium
         working-directory: apps/navigator
       - run: bun run test:e2e
-      - run: bun run test:package
