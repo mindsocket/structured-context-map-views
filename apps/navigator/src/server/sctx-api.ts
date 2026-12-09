@@ -1,27 +1,25 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { sep } from 'node:path';
-import { createSpaceContext, loadConfig, SctxError } from 'structured-context/api';
-import { loadMapViewDefinitions, mapViewSourcePaths } from 'structured-context-map-views/node';
-import type { Plugin, ViteDevServer } from 'vite';
-import { SOURCES_CHANGED_EVENT } from '../sources-changed';
+import { loadConfig, SctxError } from 'structured-context/api';
+import { loadMapViewDefinitions } from 'structured-context-map-views/node';
+import type { Plugin } from 'vite';
+import { liveSpaces } from './live-spaces';
 import { loadSpace } from './load-space';
 import { validateForOverlay } from './validate-space';
 
 /**
  * Dev-server middleware serving structured-context spaces and map view definitions to the
- * browser as JSON. Everything is re-read on every request; when a file a served space is read from
- * changes, the browser is told so it can fetch again.
+ * browser as JSON, keeping the spaces it serves current as their files change (`liveSpaces`).
  */
 export function sctxApi(): Plugin {
   return {
     name: 'structured-context-api',
     configureServer(server) {
-      const watchSources = sourceWatcher(server);
+      const liveSpace = liveSpaces(server);
       server.middlewares.use('/api/spaces', (req, res) => {
-        handle(req, res, watchSources).catch((err) => sendError(res, err));
+        handle(req, res, liveSpace).catch((err) => sendError(res, err));
       });
       server.middlewares.use('/api/validation', (req, res) => {
-        validation(req, res).catch((err) => sendError(res, err));
+        validation(req, res, liveSpace).catch((err) => sendError(res, err));
       });
       server.middlewares.use('/api/map-views', (_req, res) => {
         try {
@@ -36,29 +34,7 @@ export function sctxApi(): Plugin {
   };
 }
 
-/** Bursts of changes, such as an editor's save, settle for this long before the browser is told. */
-const SETTLE_MS = 100;
-
-/**
- * Adds paths to the dev server's file watcher and notifies the browser when anything under them changes.
- * Paths stay watched for the server's lifetime, so every space shown since it started refreshes.
- */
-function sourceWatcher(server: ViteDevServer): (paths: string[]) => void {
-  const watched = new Set<string>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  server.watcher.on('all', (_event, path) => {
-    if (![...watched].some((root) => path === root || path.startsWith(root + sep))) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => server.ws.send({ type: 'custom', event: SOURCES_CHANGED_EVENT }), SETTLE_MS);
-  });
-  return (paths) => {
-    const added = paths.filter((path) => !watched.has(path));
-    for (const path of added) watched.add(path);
-    if (added.length > 0) server.watcher.add(added);
-  };
-}
-
-async function handle(req: IncomingMessage, res: ServerResponse, watchSources: (paths: string[]) => void) {
+async function handle(req: IncomingMessage, res: ServerResponse, liveSpace: ReturnType<typeof liveSpaces>) {
   // Mounted at /api/spaces, so req.url is "/" or "/<space>".
   const url = new URL(req.url ?? '/', 'http://localhost');
   const spaceName = decodeURIComponent(url.pathname.slice(1));
@@ -74,9 +50,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, watchSources: (
   }
 
   try {
-    const context = createSpaceContext(spaceName, config);
-    watchSources(mapViewSourcePaths(context));
-    sendJson(res, 200, await loadSpace(context));
+    sendJson(res, 200, await loadSpace(await liveSpace(spaceName, config)));
   } catch (err) {
     if (err instanceof SctxError && err.code === 'E_SPACE_NOT_FOUND') {
       sendJson(res, 404, { error: err.message });
@@ -87,14 +61,14 @@ async function handle(req: IncomingMessage, res: ServerResponse, watchSources: (
 }
 
 /** `/api/validation?space=<name>`: the validation results of a space that attach to nodes. */
-async function validation(req: IncomingMessage, res: ServerResponse) {
+async function validation(req: IncomingMessage, res: ServerResponse, liveSpace: ReturnType<typeof liveSpaces>) {
   const spaceName = new URL(req.url ?? '/', 'http://localhost').searchParams.get('space');
   if (!spaceName) {
     sendJson(res, 400, { error: 'Missing "space" parameter' });
     return;
   }
   try {
-    sendJson(res, 200, await validateForOverlay(spaceName, loadConfig()));
+    sendJson(res, 200, await validateForOverlay(await liveSpace(spaceName, loadConfig())));
   } catch (err) {
     if (err instanceof SctxError && err.code === 'E_SPACE_NOT_FOUND') {
       sendJson(res, 404, { error: err.message });

@@ -9,11 +9,6 @@ type Space = {
   views?: SpaceResponse['graph']['views'];
 };
 
-/** A readable message for anything thrown: `String(error)` would prefix it with "Error: ". */
-export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   const body = await res.json();

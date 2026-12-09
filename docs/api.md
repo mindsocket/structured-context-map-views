@@ -5,7 +5,7 @@ The library is pre-1.0: its exports may change between minor versions.
 | Entry point | Contents |
 |---|---|
 | `structured-context-map-views` | Rendering a map view, its parameter controls, and parsing definitions |
-| `structured-context-map-views/node` | Finding definitions on disk, and the paths to watch for live refresh. Node only |
+| `structured-context-map-views/node` | Finding definitions on disk, and the folders to watch for live refresh. Node only |
 | `structured-context-map-views/html` | Writing a self-contained page: `fillPage` and `readDefinitionFolders`. Node only |
 | `structured-context-map-views/styles.css` | Prebuilt styles, required by the components |
 
@@ -47,7 +47,15 @@ Map views take structured-context's `SpaceGraph`. A Node host passes the unfilte
 
 ## Live refresh
 
-To redraw a map view as the files it is read from change, a Node host watches `mapViewSourcePaths(context)` (from `/node`), loads the space again on a change, and passes the new graph. Keep the map view mounted while the new graph loads. `useFilterView` and a region's `select.filter` keep showing their latest result while they evaluate the new graph, so the map view neither empties nor loses its scroll position. Hold the selected node by id and look it up in the new graph. The navigator does all this (`apps/navigator/src/server/sctx-api.ts`, `apps/navigator/src/useFetched.ts`).
+To redraw a map view as the files it is read from change, the host acts on the kind of change it sees:
+
+- A note in the space: re-read just that note with structured-context's `refreshReadResult`, keeping the space's context and read result between changes.
+- The config or the space's schema: create the space's context and read the space again.
+- A map view definition: load the definitions again. `mapViewDefinitionFolders` (from `/node`) lists the folders they come from.
+
+Then pass the new graph (and new validation results, when shown) to the map view without unmounting it. `useFilterView` and a region's `select.filter` keep their latest result while they evaluate the new graph, so the map view neither empties nor loses its scroll position. A host loading data in React can do the same with `useLatestResult`, giving the space name as its scope so another space's data is never shown. Hold the selected node by id and look it up in the new graph.
+
+The navigator does all of this (`apps/navigator/src/server/live-spaces.ts`, `apps/navigator/src/App.tsx`).
 
 ## The `export` command
 

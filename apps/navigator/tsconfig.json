@@ -6,5 +6,5 @@
       "structured-context-map-views/node": ["../../packages/map-views/src/node/index.ts"]
     }
   },
-  "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "e2e", "tests", "vite.config.ts", "playwright.config.ts"]
 }
