@@ -1,4 +1,4 @@
-import { type ComponentType, useEffect, useId, useMemo, useState } from 'react';
+import { type ComponentType, useId, useMemo } from 'react';
 import { applyFilter, type SpaceGraph, type SpaceNode } from 'structured-context/browser';
 import { type AnnotationIndex, filterAnnotations } from '../core/annotations';
 import { type LayoutConfig, type MapViewDefinition, type ParameterValues, resolveRegions } from '../core/definition';
@@ -9,6 +9,7 @@ import { LandscapeLayout } from './LandscapeLayout';
 import type { LayoutProps } from './layout';
 import { NeighbourhoodLayout } from './NeighbourhoodLayout';
 import { TreeLayout } from './TreeLayout';
+import { useLatestResult } from './useLatestResult';
 import { XYLayout } from './XYLayout';
 
 type FilterViews = NonNullable<Parameters<typeof applyFilter>[2]>['views'];
@@ -93,14 +94,6 @@ export function MapView({
   );
 }
 
-type FilterResult = {
-  graph: SpaceGraph;
-  filter: string;
-  views: FilterViews;
-  result?: SpaceGraph;
-  error?: string;
-};
-
 /**
  * Evaluate a region's `select.filter` in the browser. Without a filter, returns `graph` synchronously
  * so static rendering stays unaffected; with a filter, never falls back to the unfiltered graph.
@@ -110,29 +103,14 @@ function useRegionFilter(
   filter: string | undefined,
   views: FilterViews,
 ): { graph: SpaceGraph | undefined; error: string | undefined } {
-  const [state, setState] = useState<FilterResult>();
-
-  useEffect(() => {
-    if (!filter) return;
-    let cancelled = false;
-    applyFilter(graph, filter, views ? { views } : undefined)
-      .then((result) => {
-        if (!cancelled) setState({ graph, filter, views, result });
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const message = err instanceof Error ? err.message : String(err);
-          setState({ graph, filter, views, error: `Failed to apply region filter "${filter}": ${message}` });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [graph, filter, views]);
-
+  const latest = useLatestResult(filter ? () => applyFilter(graph, filter, views ? { views } : undefined) : undefined, [
+    graph,
+    filter,
+    views,
+  ]);
   if (!filter) return { graph, error: undefined };
-  if (state && state.graph === graph && state.filter === filter && state.views === views) {
-    return { graph: state.result, error: state.error };
+  if (latest.error !== undefined) {
+    return { graph: undefined, error: `Failed to apply region filter "${filter}": ${latest.error}` };
   }
-  return { graph: undefined, error: undefined };
+  return { graph: latest.value, error: undefined };
 }

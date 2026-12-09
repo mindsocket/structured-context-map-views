@@ -2,14 +2,15 @@
  * Starts the Navigator Vite dev server against a temporary fixture workspace so Playwright runs are
  * isolated from the developer's own `SCTX_CONFIG`.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { FIXTURE_ROOT } from './fixture-root';
 
 function createFixtureWorkspace(): string {
-  const root = mkdtempSync(join(tmpdir(), 'mv-nav-e2e-'));
+  const root = FIXTURE_ROOT;
+  rmSync(root, { recursive: true, force: true });
   const spaceA = join(root, 'space-a');
   const spaceB = join(root, 'space-b');
   const mapViewsDir = join(root, '.sctx', 'map-views');

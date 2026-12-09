@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { applyFilter, resolveFilterViewParameters, type SpaceGraph, type SpaceNode } from 'structured-context/browser';
 import {
   type FilterParameterValues,
@@ -10,6 +10,7 @@ import {
   shouldSkipHighlight,
   sortedFilterViewNames,
 } from '../core/definition';
+import { useLatestResult } from './useLatestResult';
 
 type FilterViews = NonNullable<Parameters<typeof applyFilter>[2]>['views'];
 
@@ -26,9 +27,13 @@ export type FilterViewSelection = {
 };
 
 export type FilterViewState = {
-  /** Filtered graph (or full graph in highlight mode / when no filter view is active); `undefined` while filter-mode evaluation is pending or failed, or before `graph` is loaded. */
+  /**
+   * Filtered graph (or full graph in highlight mode / when no filter view is active). While a newer
+   * evaluation is pending, the latest result; `undefined` before the first filter-mode result, when
+   * evaluation failed, or before `graph` is loaded.
+   */
   graph: SpaceGraph | undefined;
-  /** Highlighted node ids when highlight mode has evaluated; `undefined` otherwise (including before any parameter is chosen). */
+  /** Highlighted node ids from the latest highlight-mode evaluation; `undefined` before one, or before any parameter is chosen. */
   highlighted?: ReadonlySet<SpaceNode['id']>;
   /** Resolved parameter specs and choices for the active filter view. */
   parameters: ReturnType<typeof resolveFilterViewParameters>;
@@ -71,17 +76,6 @@ export async function evaluateFilterView(
   return { graph: filterGraph, filterParameters };
 }
 
-type AsyncResult = {
-  graph: SpaceGraph;
-  views: FilterViews;
-  filterView: string;
-  paramsKey: string;
-  mode: FilterViewMode;
-  result?: SpaceGraph;
-  highlighted?: ReadonlySet<SpaceNode['id']>;
-  error?: string;
-};
-
 /**
  * Resolve and evaluate a space's interactive filter view in the browser. Pass the unfiltered
  * `graph`; hosts own the saved selection in their own state (URL, React state, view state).
@@ -92,8 +86,6 @@ export function useFilterView(
   definition: MapViewDefinition | undefined,
   saved: FilterViewSelection = {},
 ): FilterViewState {
-  const [state, setState] = useState<AsyncResult>();
-
   const availableViews = useMemo(() => (graph ? sortedFilterViewNames(views) : []), [graph, views]);
   const {
     requested: requestedView,
@@ -114,59 +106,26 @@ export function useFilterView(
   const paramsKey = JSON.stringify(normalizedParams);
   const skip = !graph || !activeView || shouldSkipHighlight(mode, parameters, normalizedParams);
 
-  useEffect(() => {
-    if (skip || !graph || !activeView) return;
-    let cancelled = false;
-    const filterParams = JSON.parse(paramsKey) as Record<string, string[]>;
-    evaluateFilterView(graph, views, { filterView: activeView, filterParams, filterMode: mode })
-      .then((evaluated) => {
-        if (!cancelled) {
-          setState({
-            graph,
-            views,
+  const latest = useLatestResult(
+    skip || !graph || !activeView
+      ? undefined
+      : async () => ({
+          mode,
+          ...(await evaluateFilterView(graph, views, {
             filterView: activeView,
-            paramsKey,
-            mode,
-            result: evaluated.graph,
-            highlighted: evaluated.highlighted,
-          });
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const message = err instanceof Error ? err.message : String(err);
-          setState({
-            graph,
-            views,
-            filterView: activeView,
-            paramsKey,
-            mode,
-            error: `Failed to apply filter view "${activeView}": ${message}`,
-          });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [skip, graph, views, activeView, paramsKey, mode]);
+            filterParams: JSON.parse(paramsKey) as Record<string, string[]>,
+            filterMode: mode,
+          })),
+        }),
+    [skip, graph, views, activeView, paramsKey, mode],
+  );
 
   const base = { parameters, availableViews, requestedView, activeView, missingView, mode };
   if (skip) return { ...base, graph };
-  if (
-    state &&
-    state.graph === graph &&
-    state.views === views &&
-    state.filterView === activeView &&
-    state.paramsKey === paramsKey &&
-    state.mode === mode
-  ) {
-    return {
-      ...base,
-      graph:
-        state.error && mode === 'filter' ? undefined : (state.result ?? (mode === 'highlight' ? graph : undefined)),
-      highlighted: state.highlighted,
-      error: state.error,
-    };
-  }
-  return { ...base, graph: mode === 'highlight' ? graph : undefined };
+  const error =
+    latest.error === undefined ? {} : { error: `Failed to apply filter view "${activeView}": ${latest.error}` };
+  // A result from the other mode is never shown: a highlight result's graph is the unfiltered one.
+  const result = latest.value?.mode === mode ? latest.value : undefined;
+  if (mode === 'highlight') return { ...base, graph, highlighted: result?.highlighted, ...error };
+  return { ...base, graph: latest.error === undefined ? result?.graph : undefined, ...error };
 }
