@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from 'structured-context/api';
 import type { ViteDevServer } from 'vite';
-import { writeFixtureWorkspace } from '../e2e/fixture';
+import { copyFixtureWorkspace } from '../e2e/fixture';
 import { liveSpaces } from '../src/server/live-spaces';
 
 const root = mkdtempSync(join(tmpdir(), 'mv-nav-live-'));
-const configPath = writeFixtureWorkspace(root);
+const configPath = copyFixtureWorkspace(root);
 const previousConfig = process.env.SCTX_CONFIG;
 beforeAll(() => {
   process.env.SCTX_CONFIG = configPath;

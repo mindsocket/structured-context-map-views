@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindsocket/structured-context-map-views/main/schemas/generated/latest/definition.json",
+  "$id": "sctx-map-view://e2e-missing-filter",
+  "title": "Missing filter view",
+  "schema": "sctx://e2e-nav",
+  "filterView": { "name": "doesNotExist", "mode": "highlight" },
+  "regions": [
+    { "id": "main", "layout": { "type": "tree", "orientation": "horizontal" } }
+  ]
+}

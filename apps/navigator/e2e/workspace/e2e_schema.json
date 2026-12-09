@@ -1,0 +1,57 @@
+{
+  "$id": "sctx://e2e-nav",
+  "$metadata": {
+    "hierarchy": {
+      "levels": ["goal", "task"]
+    },
+    "views": {
+      "byGoal": {
+        "expression": "SELECT descendants WHERE resolvedType='goal' and $matchesIfSet(id, $goal)",
+        "parameters": {
+          "goal": {
+            "nodeOf": "goal",
+            "title": "Goal"
+          }
+        }
+      },
+      "activeOnly": {
+        "expression": "WHERE status='active'"
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "goal"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": ["type"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "task"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        }
+      },
+      "required": ["type"]
+    }
+  ]
+}

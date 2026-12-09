@@ -5,9 +5,9 @@
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { FIXTURE_ROOT, writeFixtureWorkspace } from './fixture';
+import { copyFixtureWorkspace, FIXTURE_ROOT } from './fixture';
 
-process.env.SCTX_CONFIG = writeFixtureWorkspace(FIXTURE_ROOT);
+process.env.SCTX_CONFIG = copyFixtureWorkspace(FIXTURE_ROOT);
 
 const navigatorRoot = fileURLToPath(new URL('..', import.meta.url));
 const server = await createServer({
