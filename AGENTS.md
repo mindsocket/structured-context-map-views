@@ -48,7 +48,7 @@ Tests fail when the first two are stale.
 
 ## Releases
 
-Releases go through the `/release <major|minor|patch>` skill. Its tag push runs `.github/workflows/release.yml`, which publishes both packages to npm.
+Releases go through the `/release <major|minor|patch>` skill, which dispatches `.github/workflows/release.yml` on `main` to bump, tag, and publish both packages to npm.
 
 ## Definition of done
 

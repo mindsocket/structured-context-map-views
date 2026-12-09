@@ -1,11 +1,20 @@
 name: Release
 
-# Pushing a version tag (the /release skill does this) publishes the library in
-# packages/map-views and the plugin in packages/sctx-map-views to npm at the same version.
+# Dispatched from main (via the /release skill or GitHub Actions UI): runs tests,
+# bumps packages/map-views and packages/sctx-map-views to the same version,
+# commits and tags main atomically, and publishes both packages to npm.
 # The repo root is a private workspace and is never published.
 on:
-  push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Semver bump to release
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
 
 permissions:
   contents: read
@@ -18,8 +27,52 @@ jobs:
   test:
     uses: ./.github/workflows/test.yml
 
-  publish:
+  bump:
     needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - name: Verify release runs on main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases must run on main (got $GITHUB_REF)"
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Bump both packages and freeze schemas if changed
+        id: bump
+        run: |
+          (cd packages/map-views && bun pm version --no-git-tag-version "${{ inputs.bump }}")
+          v=$(jq -r .version packages/map-views/package.json)
+          jq --arg v "$v" '.version = $v' packages/sctx-map-views/package.json >package.tmp
+          mv package.tmp packages/sctx-map-views/package.json
+          bunx @biomejs/biome check --write packages/map-views/package.json packages/sctx-map-views/package.json
+          echo "version=$v" >>"$GITHUB_OUTPUT"
+          echo "tag=v$v" >>"$GITHUB_OUTPUT"
+      - name: Commit, tag, and push atomically
+        env:
+          TAG: ${{ steps.bump.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "$TAG"
+          git tag -a "$TAG" -m "$TAG"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+
+  publish:
+    needs: bump
     runs-on: ubuntu-latest
     # npm's trusted publisher config for this package names this workflow and environment.
     environment: npm
@@ -29,6 +82,8 @@ jobs:
       attestations: write # artifact attestation of the tarball
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ needs.bump.outputs.tag }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -37,11 +92,13 @@ jobs:
         with:
           node-version: 24
       - name: Check the tag matches both packages
+        env:
+          TAG: ${{ needs.bump.outputs.tag }}
         run: |
           for pkg in map-views sctx-map-views; do
             v=$(jq -r .version "packages/$pkg/package.json")
-            if [ "$GITHUB_REF_NAME" != "v$v" ]; then
-              echo "::error::Tag $GITHUB_REF_NAME does not match packages/$pkg version $v"
+            if [ "$TAG" != "v$v" ]; then
+              echo "::error::Tag $TAG does not match packages/$pkg version $v"
               exit 1
             fi
           done
@@ -71,8 +128,9 @@ jobs:
           DIR: ${{ steps.pack.outputs.dir }}
           TARBALLS: ${{ steps.pack.outputs.tarballs }}
       - name: Create the GitHub release
-        run: gh release create "$GITHUB_REF_NAME" $(for t in $TARBALLS; do echo "$DIR/$t"; done) --verify-tag --generate-notes
+        run: gh release create "$TAG" $(for t in $TARBALLS; do echo "$DIR/$t"; done) --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.bump.outputs.tag }}
           DIR: ${{ steps.pack.outputs.dir }}
           TARBALLS: ${{ steps.pack.outputs.tarballs }}
