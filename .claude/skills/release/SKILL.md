@@ -5,24 +5,20 @@ description: Cut an npm release of structured-context-map-views and sctx-map-vie
 
 ## Task
 
-Cut a **$ARGUMENTS** release (major, minor, or patch) of `packages/map-views` and `packages/sctx-map-views` via `.github/workflows/release.yml`. The navigator app is private and isn't released.
+Cut a **$ARGUMENTS** release (major, minor, or patch). `.github/workflows/release.yml` handles all pre-release checks, version/schema updates, tagging, and npm publishing for `structured-context-map-views` and `sctx-map-views`.
 
-1. Check whether local `main` has unpushed commits or uncommitted changes that should land first (`git status -sb`). If anything looks intended for this release, stop and check with the user.
+1. Check `git status -sb` for unpushed commits or uncommitted changes intended for this release; if any exist, stop and check with the user.
 
-2. Trigger the Release workflow on `main`:
+2. Trigger and watch the Release workflow on `main`:
    ```
    gh workflow run release.yml --ref main -f bump=$ARGUMENTS
-   ```
-
-3. Watch the workflow run to completion:
-   ```
    sleep 5
    id=$(gh run list --workflow release.yml --branch main --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')
    gh run watch "$id" --exit-status
    ```
-   If it fails, show the user `gh run view "$id" --log-failed`. For a transient failure after the tag is pushed, offer `gh run rerun "$id" --failed`. If the code needs a fix, fix it on `main` and cut a new patch release; never move or reuse a tag.
+   On failure, show `gh run view "$id" --log-failed` (offer `gh run rerun "$id" --failed` for transient failures; never move or reuse a tag).
 
-4. Fetch the new tag and wait for npm to serve both packages (polling for up to 5 minutes):
+3. Wait for npm to serve both packages (up to 5 minutes):
    ```
    git fetch origin main --tags
    v=$(git describe --tags --abbrev=0 origin/main | sed 's/^v//')
@@ -30,6 +26,4 @@ Cut a **$ARGUMENTS** release (major, minor, or patch) of `packages/map-views` an
    npm view structured-context-map-views dist-tags
    npm view sctx-map-views dist-tags
    ```
-   If `latest` is not the new version after 5 minutes, stop and tell the user.
-
-5. Schema freeze: check whether `schemas/generated/$v/` exists on `origin/main` (`git ls-tree --name-only origin/main schemas/generated/ | grep -qx "schemas/generated/$v"`). If it does, say its URLs are now frozen. If not, say the format didn't change.
+   If `latest` is not `$v` for both packages after 5 minutes, stop and report.
