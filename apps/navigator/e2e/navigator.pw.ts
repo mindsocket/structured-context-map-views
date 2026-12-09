@@ -1,4 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, type Page, test } from '@playwright/test';
+import { FIXTURE_ROOT } from './fixture-root';
+
+type NodeCounts = { fewest: number; most: number };
+
+/**
+ * Records the fewest and most map view nodes on the page at every DOM change from now on, to catch a
+ * frame that `expect` polling would miss.
+ */
+async function recordNodeCounts(page: Page): Promise<() => Promise<NodeCounts>> {
+  await page.evaluate(() => {
+    const counts = { fewest: Number.POSITIVE_INFINITY, most: 0 };
+    (window as Window & { nodeCounts?: NodeCounts }).nodeCounts = counts;
+    new MutationObserver(() => {
+      const count = document.querySelectorAll('[data-mv-part="node"]').length;
+      counts.fewest = Math.min(counts.fewest, count);
+      counts.most = Math.max(counts.most, count);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
+  });
+  return () => page.evaluate(() => (window as Window & { nodeCounts?: NodeCounts }).nodeCounts as NodeCounts);
+}
 
 test.describe('Navigator filter views and highlight mode', () => {
   test('default highlight filter view waits for a parameter, keeps the dropdown open across filter evaluation, switches to filter mode, and persists in the URL', async ({
@@ -30,9 +52,12 @@ test.describe('Navigator filter views and highlight mode', () => {
     await page.keyboard.press('Escape');
     await expect(growthCheckbox).toBeHidden();
 
-    // Switch to Filter mode: only Growth and Ship remain, without highlight attributes.
+    // Switch to Filter mode: only Growth and Ship remain, without highlight attributes, and the highlight
+    // result's unfiltered graph is never shown while the filter evaluates.
+    const nodeCounts = await recordNodeCounts(page);
     await page.getByRole('radio', { name: 'Filter' }).click();
     await expect(nodes).toHaveCount(2);
+    expect((await nodeCounts()).most).toBe(2);
     await expect(page.locator('[data-node-id="g1.md"]')).toBeVisible();
     await expect(page.locator('[data-node-id="t1.md"]')).toBeVisible();
     await expect(page.locator('[data-highlighted]')).toHaveCount(0);
@@ -101,5 +126,65 @@ test.describe('Navigator filter views and highlight mode', () => {
     await page.getByLabel('Filter view').selectOption('');
     await expect(notice).toHaveCount(0);
     await expect(page.locator('[data-mv-part="node"]')).toHaveCount(4);
+  });
+});
+
+test.describe('Navigator live refresh', () => {
+  test('redraws a map filtered by its region and a filter view in place when a shown space file changes, keeping scroll position and the open node', async ({
+    page,
+  }) => {
+    const taskPath = join(FIXTURE_ROOT, 'space-a', 't1.md');
+    const original = readFileSync(taskPath, 'utf8');
+    try {
+      await page.setViewportSize({ width: 320, height: 240 });
+      await page.goto('/?space=space-a&view=sctx-map-view%3A%2F%2Fe2e-tasks-only&fview=activeOnly&fmode=filter');
+      const task = page.locator('[data-node-id="t1.md"]');
+      await expect(task).toContainText('Ship');
+      await task.click();
+      await expect(page.locator('.details')).toContainText('Ship');
+
+      // Scroll every scrollable box as far as it goes.
+      const scrollBefore = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLElement>('[data-mv-part="canvas"]');
+        window.scrollTo(1e6, 1e6);
+        canvas?.scrollTo(1e6, 1e6);
+        return [window.scrollX, window.scrollY, canvas?.scrollLeft, canvas?.scrollTop];
+      });
+      expect(scrollBefore.some((offset) => offset)).toBe(true);
+      const nodeCounts = await recordNodeCounts(page);
+
+      writeFileSync(taskPath, original.replace('title: Ship', 'title: Launch'));
+
+      await expect(task).toContainText('Launch');
+      await expect(page.locator('.details')).toContainText('Launch');
+      const scrollAfter = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLElement>('[data-mv-part="canvas"]');
+        return [window.scrollX, window.scrollY, canvas?.scrollLeft, canvas?.scrollTop];
+      });
+      expect(scrollAfter).toEqual(scrollBefore);
+      expect((await nodeCounts()).fewest).toBeGreaterThan(0);
+    } finally {
+      writeFileSync(taskPath, original);
+    }
+  });
+
+  test('lists a map view definition added while the page is open', async ({ page }) => {
+    const definitionPath = join(FIXTURE_ROOT, '.sctx', 'map-views', 'e2e-added.json5');
+    try {
+      await page.goto('/?space=space-a');
+      await expect(page.locator('[data-mv-part="node"]').first()).toBeVisible();
+      writeFileSync(
+        definitionPath,
+        JSON.stringify({
+          $id: 'sctx-map-view://e2e-added',
+          title: 'Added while open',
+          schema: 'sctx://e2e-nav',
+          regions: [{ id: 'main', layout: { type: 'tree' } }],
+        }),
+      );
+      await expect(page.getByLabel('Map view').locator('option', { hasText: 'Added while open' })).toHaveCount(1);
+    } finally {
+      rmSync(definitionPath, { force: true });
+    }
   });
 });

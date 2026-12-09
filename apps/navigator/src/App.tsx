@@ -13,7 +13,7 @@ import {
 import { fetchJson, fetchSpace, fetchValidation, spaceUrl, validationUrl } from './api';
 import { NodeDetails } from './NodeDetails';
 import { UnattachedAnnotationPanel } from './UnattachedAnnotationPanel';
-import { useFetched } from './useFetched';
+import { useFetched, useSourcesRevision } from './useFetched';
 import { useUrlState } from './useUrlState';
 
 type SpaceListItem = { name: string };
@@ -36,12 +36,15 @@ export function App() {
     setFilterMode,
     setFilterView,
   } = useUrlState();
-  const [selectedNode, setSelectedNode] = useState<SpaceNode>();
+  // Held by id so a refresh shows the node's new content, or closes the panel when the node is gone.
+  const [selectedNodeId, setSelectedNodeId] = useState<SpaceNode['id']>();
   const [unattachedPanelOpen, setUnattachedPanelOpen] = useState(false);
 
-  const spaceList = useFetched('/api/spaces', fetchJson<SpaceListItem[]>);
-  const allDefinitions = useFetched('/api/map-views', fetchJson<MapViewsResponse>);
-  const fullSpace = useFetched(spaceName ? spaceUrl(spaceName) : undefined, fetchSpace);
+  const revision = useSourcesRevision();
+  const spaceList = useFetched('/api/spaces', fetchJson<SpaceListItem[]>, revision);
+  const allDefinitions = useFetched('/api/map-views', fetchJson<MapViewsResponse>, revision);
+  const fullSpace = useFetched(spaceName ? spaceUrl(spaceName) : undefined, fetchSpace, revision);
+  const selectedNode = selectedNodeId === undefined ? undefined : fullSpace.data?.graph.nodes.get(selectedNodeId);
 
   const applicableDefinitions = useMemo(
     () => (fullSpace.data ? mapViewsForSchema(allDefinitions.data?.definitions ?? [], fullSpace.data.schemaId) : []),
@@ -64,6 +67,7 @@ export function App() {
   const validationResults = useFetched(
     spaceName && validationLevel !== 'off' ? validationUrl(spaceName) : undefined,
     fetchValidation,
+    revision,
   );
   // Attached against the full space, so a selection that leaves nodes out doesn't make their results look unattached.
   const { annotations, unattached } = useMemo(
@@ -78,7 +82,7 @@ export function App() {
   const error = spaceList.error ?? allDefinitions.error ?? fullSpace.error ?? filter.error ?? validationResults.error;
 
   const chooseSpace = (name: string) => {
-    setSelectedNode(undefined);
+    setSelectedNodeId(undefined);
     setSpaceName(name);
   };
 
@@ -157,7 +161,7 @@ export function App() {
               views={fullSpace.data?.views}
               annotations={annotations}
               highlighted={filter.highlighted}
-              onNodeSelect={setSelectedNode}
+              onNodeSelect={(node) => setSelectedNodeId(node.id)}
               focus={(focus || undefined) as SpaceNode['id'] | undefined}
               onFocusChange={setFocus}
             />
@@ -170,7 +174,7 @@ export function App() {
             <NodeDetails
               node={selectedNode}
               annotations={annotations?.get(selectedNode.id)}
-              onClose={() => setSelectedNode(undefined)}
+              onClose={() => setSelectedNodeId(undefined)}
             />
           )
         )}

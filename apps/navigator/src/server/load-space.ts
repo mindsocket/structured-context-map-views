@@ -1,8 +1,7 @@
-import { assembleSpaceGraph, type Config, createSpaceContext, exportSpaceGraph } from 'structured-context/api';
+import { assembleSpaceGraph, exportSpaceGraph, type SpaceContext } from 'structured-context/api';
 import type { SpaceResponse } from '../space-response';
 
-export async function loadSpace(spaceName: string, config: Config): Promise<SpaceResponse> {
-  const context = createSpaceContext(spaceName, config);
+export async function loadSpace(context: SpaceContext): Promise<SpaceResponse> {
   const graph = await assembleSpaceGraph(context, {});
 
   return {

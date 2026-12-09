@@ -5,7 +5,7 @@ The library is pre-1.0: its exports may change between minor versions.
 | Entry point | Contents |
 |---|---|
 | `structured-context-map-views` | Rendering a map view, its parameter controls, and parsing definitions |
-| `structured-context-map-views/node` | Finding definitions on disk. Node only |
+| `structured-context-map-views/node` | Finding definitions on disk, and the paths to watch for live refresh. Node only |
 | `structured-context-map-views/html` | Writing a self-contained page: `fillPage` and `readDefinitionFolders`. Node only |
 | `structured-context-map-views/styles.css` | Prebuilt styles, required by the components |
 
@@ -33,7 +33,7 @@ const filter = useFilterView(graph, views, definition, { view: filterView, mode:
 )}
 ```
 
-`graph` is a structured-context `SpaceGraph` (see [Data](#data)); `values` and the controls' `onChange` belong to the host. `useFilterView` resolves the active filter view against the definition's default and the space's `views`, computes parameter options, and evaluates filter or highlight mode in the browser (leaving `filter.graph` undefined while a filter-mode evaluation is pending or failed). Pass `views` (named filter views from `SpaceGraphData.views` or `SpaceContext.views`) to `MapView` as well so it can evaluate a region's `select.filter` when it names a filter view. Pass `annotations` to show validation results (see [Validation results](#validation-results)), and `highlighted` to emphasise matching nodes while dimming the rest. `focus` and `onFocusChange` set and follow the [focus](concepts.md#focus), for layouts arranged around one node.
+`graph` is a structured-context `SpaceGraph` (see [Data](#data)); `values` and the controls' `onChange` belong to the host. `useFilterView` resolves the active filter view against the definition's default and the space's `views`, computes parameter options, and evaluates filter or highlight mode in the browser. `filter.graph` is undefined before the first filter-mode result and when evaluation fails. Pass `views` (named filter views from `SpaceGraphData.views` or `SpaceContext.views`) to `MapView` as well so it can evaluate a region's `select.filter` when it names a filter view. Pass `annotations` to show validation results (see [Validation results](#validation-results)), and `highlighted` to emphasise matching nodes while dimming the rest. `focus` and `onFocusChange` set and follow the [focus](concepts.md#focus), for layouts arranged around one node.
 
 A host that lays out the controls itself builds them from `useParameterControls` and `ParameterInput`.
 
@@ -44,6 +44,10 @@ A Node host loads definitions with `loadMapViewDefinitions` (from `/node`; see [
 ## Data
 
 Map views take structured-context's `SpaceGraph`. A Node host passes the unfiltered graph from `assembleSpaceGraph` alongside `context.views`. A host whose server and browser are separate sends the wire format: `exportSpaceGraph` on the server (with `views`), `spaceGraphFrom` (from `structured-context/browser`) in the browser; see `apps/navigator/src/server/load-space.ts`.
+
+## Live refresh
+
+To redraw a map view as the files it is read from change, a Node host watches `mapViewSourcePaths(context)` (from `/node`), loads the space again on a change, and passes the new graph. Keep the map view mounted while the new graph loads. `useFilterView` and a region's `select.filter` keep showing their latest result while they evaluate the new graph, so the map view neither empties nor loses its scroll position. Hold the selected node by id and look it up in the new graph. The navigator does all this (`apps/navigator/src/server/sctx-api.ts`, `apps/navigator/src/useFetched.ts`).
 
 ## The `export` command
 
