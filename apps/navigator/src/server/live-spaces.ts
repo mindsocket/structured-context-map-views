@@ -10,7 +10,7 @@ import {
 } from 'structured-context/api';
 import { mapViewDefinitionFolders } from 'structured-context-map-views/node';
 import type { ViteDevServer } from 'vite';
-import { SOURCES_CHANGED_EVENT } from '../sources-changed';
+import { SOURCES_CHANGED_EVENT } from '../space-response';
 
 export type LiveSpace = { context: SpaceContext; readResult: ReadSpaceResult };
 
