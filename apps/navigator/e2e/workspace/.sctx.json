@@ -1,0 +1,6 @@
+{
+  "spaces": [
+    { "name": "space-a", "path": "space-a", "schema": "e2e_schema.json" },
+    { "name": "space-b", "path": "space-b", "schema": "e2e_schema.json" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindsocket/structured-context-map-views/main/schemas/generated/latest/definition.json",
+  "$id": "sctx-map-view://e2e-tasks-only",
+  "title": "Tasks only",
+  "schema": "sctx://e2e-nav",
+  "regions": [
+    {
+      "id": "main",
+      "select": { "filter": "WHERE resolvedType='task'" },
+      "layout": { "type": "tree", "orientation": "horizontal" }
+    }
+  ]
+}
