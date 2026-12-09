@@ -5,7 +5,7 @@ description: Cut an npm release of structured-context-map-views and sctx-map-vie
 
 ## Task
 
-Cut a **$ARGUMENTS** release (major, minor, or patch) of the library in `packages/map-views` and the plugin in `packages/sctx-map-views`, which always share one version. The navigator app is private and isn't released. Releases run in GitHub Actions (`.github/workflows/release.yml`), which runs CI checks, bumps both packages (and freezes `schemas/generated/<version>/` if the definition format changed), pushes the commit and tag to `main` atomically, publishes both packages to npm with provenance, and creates the GitHub release.
+Cut a **$ARGUMENTS** release (major, minor, or patch) of `packages/map-views` and `packages/sctx-map-views` via `.github/workflows/release.yml`. The navigator app is private and isn't released.
 
 1. Check whether local `main` has unpushed commits or uncommitted changes that should land first (`git status -sb`). If anything looks intended for this release, stop and check with the user.
 
