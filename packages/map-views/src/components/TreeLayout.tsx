@@ -3,7 +3,7 @@ import type { LayoutConfig, Orientation } from '../core/definition';
 import { buildTree, type TreeOccurrence, treeConnectors } from '../core/layouts/tree/projection';
 import { ConnectorOverlay } from './ConnectorOverlay';
 import { type LayoutProps, useOccurrenceElements } from './layout';
-import { NodeComponent } from './NodeComponent';
+import { NodeComponent, ShapeLabel } from './NodeComponent';
 
 /**
  * Tree over the schema's hierarchy. Flexbox does the branching; the SVG overlay draws connectors.
@@ -20,13 +20,16 @@ export function TreeLayout({ graph, region, instanceId, onNodeSelect }: LayoutPr
       key={occurrence.key}
       className={`mv:flex mv:items-center ${orientation === 'vertical' ? 'mv:flex-col' : 'mv:flex-row'}`}
     >
-      <div ref={register(occurrence.key)} data-occurrence={`${instanceId}${occurrence.key}`}>
-        <NodeComponent
-          node={occurrence.node}
-          repeat={occurrence.repeatOf !== undefined}
-          nodes={region.nodes}
-          onSelect={onNodeSelect}
-        />
+      <div className="mv:flex mv:items-center mv:gap-1">
+        <div ref={register(occurrence.key)} data-occurrence={`${instanceId}${occurrence.key}`}>
+          <NodeComponent
+            node={occurrence.node}
+            repeat={occurrence.repeatOf !== undefined}
+            nodes={region.nodes}
+            onSelect={onNodeSelect}
+          />
+        </div>
+        {region.nodes.style === 'shape' && <ShapeLabel node={occurrence.node} />}
       </div>
       {occurrence.children.length > 0 && (
         <Branches orientation={orientation} nested>

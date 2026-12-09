@@ -22,8 +22,9 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
   const repeatAttr = repeat ? '' : undefined;
 
   if (nodes.style === 'shape') {
-    // 24px: the minimum target size for pointer input (WCAG 2.2 AA). The type's initial is the
-    // visible cue; the full type and title are in the tooltip and accessible name.
+    // A 12px dot, with an ::after overlay making the pointer target 24px, the WCAG 2.2 AA minimum.
+    // The dot is empty: layouts label it with the title, and the type is in the tooltip, the
+    // accessible name and data-node-type for host styling.
     return (
       <ActionSurface
         title={label}
@@ -35,9 +36,8 @@ export function NodeComponent({ node, repeat, nodes, onSelect }: Props) {
         data-highlighted={highlighted}
         onActivate={select}
         aria-label={label}
-        className="mv:relative mv:flex mv:size-6 mv:items-center mv:justify-center mv:rounded-full mv:border-2 mv:border-edge mv:bg-card mv:text-[0.65rem] mv:font-semibold mv:uppercase mv:text-muted mv:hover:border-accent"
+        className="mv:relative mv:block mv:size-3 mv:rounded-full mv:border-2 mv:border-edge mv:bg-card mv:hover:border-accent mv:after:absolute mv:after:-inset-1.5 mv:after:content-['']"
       >
-        <span aria-hidden="true">{node.resolvedType.charAt(0)}</span>
         <AnnotationBadge annotations={annotations} />
       </ActionSurface>
     );
