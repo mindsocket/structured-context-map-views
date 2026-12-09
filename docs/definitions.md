@@ -30,7 +30,7 @@ A map view definition is a JSON5 file. Its format is a set of JSON Schemas publi
 | Field | Required | Meaning |
 |---|---|---|
 | `$id` | yes | Identifier, namespaced by where the definition is found (below) |
-| `schema` | | `$id` of the structured-context schema whose spaces this map view applies to. Omitted: every schema |
+| `schema` | | `$id` of the structured-context schema whose spaces this map view applies to. Omitted: every schema. Map views for the space's schema come before those for every schema, so one of them opens by default |
 | `regions` | yes | Parts of the map view (at least one; only the first is rendered) |
 | `title` | | Display name. Defaults to the last segment of the `$id` |
 | `description` | | |
