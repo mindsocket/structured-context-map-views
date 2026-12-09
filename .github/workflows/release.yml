@@ -119,7 +119,7 @@ jobs:
           for t in ${{ steps.pack.outputs.tarballs }}; do
             tar tzf "${{ steps.pack.outputs.dir }}/$t" | grep -q '^package/dist/index.js$' || { echo "::error::$t has no dist/index.js"; exit 1; }
           done
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: ${{ steps.pack.outputs.dir }}/*.tgz
       - name: Publish to npm
