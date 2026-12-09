@@ -262,12 +262,16 @@ export function viewValidationLevel(
   return resolveRegions(definition, values)[0]?.nodes.validation ?? 'off';
 }
 
-/** Map view definitions that apply to a space with the given schema, including those for every schema. */
+/**
+ * Map view definitions that apply to a space with the given schema: those written for the schema
+ * first, then those for every schema. Hosts open the first, so a schema's own view is the default.
+ */
 export function mapViewsForSchema(
   definitions: readonly MapViewDefinition[],
   schemaId: string | undefined,
 ): MapViewDefinition[] {
-  return definitions.filter((d) => d.schema === undefined || d.schema === schemaId);
+  const forSchema = definitions.filter((d) => d.schema !== undefined && d.schema === schemaId);
+  return [...forSchema, ...definitions.filter((d) => d.schema === undefined)];
 }
 
 /** Resolve `$ref`s relative to the format schemas, so parameters can write `settings.json#/$defs/orientation`. */
