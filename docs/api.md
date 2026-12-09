@@ -47,15 +47,9 @@ Map views take structured-context's `SpaceGraph`. A Node host passes the unfilte
 
 ## Live refresh
 
-To redraw a map view as the files it is read from change, the host acts on the kind of change it sees:
+When the files behind a map view change, pass the new graph (and validation results) to the mounted map view. `useFilterView` and `MapView` keep showing their previous filter results until the new ones are ready, so the map view neither empties nor loses its scroll position. While a different space loads, pass `useFilterView` no graph; otherwise the previous space's results stay on screen. Hold the selected node by id and look it up in the new graph.
 
-- A note in the space: re-read just that note with structured-context's `refreshReadResult`, keeping the space's context and read result between changes.
-- The config or the space's schema: create the space's context and read the space again.
-- A map view definition: load the definitions again. `mapViewDefinitionFolders` (from `/node`) lists the folders they come from.
-
-Then pass the new graph (and new validation results, when shown) to the map view without unmounting it. `useFilterView` and a region's `select.filter` keep their latest result while they evaluate the new graph, so the map view neither empties nor loses its scroll position. The host keeps showing the data it has while it fetches the new data, but passes no graph while another space loads: the kept results would otherwise belong to the previous space. The navigator uses TanStack Query for both. Hold the selected node by id and look it up in the new graph.
-
-The navigator does all of this (`apps/navigator/src/server/live-spaces.ts`, `apps/navigator/src/main.tsx`, `apps/navigator/src/App.tsx`).
+To get the new graph, re-read a changed note with structured-context's `refreshReadResult`, create the space's context again when the config or schema changes, and load the definitions again when a file in `mapViewDefinitionFolders` (from `/node`) changes; see `apps/navigator/src/server/live-spaces.ts`.
 
 ## The `export` command
 

@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'structured-context-map-views/styles.css';
 import { App } from './App';
-import { SOURCES_CHANGED_EVENT } from './sources-changed';
+import { SOURCES_CHANGED_EVENT } from './space-response';
 import './navigator.css';
 
 // Data changes only when the dev server reports that sources changed, and a failed fetch shows its error.
