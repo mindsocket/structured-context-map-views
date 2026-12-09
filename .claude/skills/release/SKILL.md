@@ -27,3 +27,5 @@ Cut a **$ARGUMENTS** release (major, minor, or patch). `.github/workflows/releas
    npm view sctx-map-views dist-tags
    ```
    If `latest` is not `$v` for both packages after 5 minutes, stop and report.
+
+4. Check whether this release warrants bumping dependencies in downstream repos (`structured-context` uses `sctx-map-views` and `structured-context-map-views`; `obsidian-structured-context` uses `structured-context-map-views`), and offer to update them.
