@@ -1,7 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { FIXTURE_ROOT } from './fixture-root';
+import { FIXTURE_ROOT } from './fixture';
 
 type NodeCounts = { fewest: number; most: number };
 
@@ -114,6 +114,24 @@ test.describe('Navigator filter views and highlight mode', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(page.url()).not.toContain('fp.');
     expect(page.url()).not.toContain('fmode=');
+  });
+
+  test('shows none of the previous space while another space loads', async ({ page }) => {
+    await page.goto('/?space=space-a&view=sctx-map-view%3A%2F%2Fe2e-tree');
+    await expect(page.locator('[data-node-id="g1.md"]')).toBeVisible();
+
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/spaces/space-b', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByLabel('Space').selectOption('space-b');
+    await expect(page.locator('[data-mv-part="node"]')).toHaveCount(0);
+    release();
+    await expect(page.locator('[data-node-id="g3.md"]')).toBeVisible();
   });
 
   test('shows an unavailable notice for a missing filter view and recovers when switched to None', async ({ page }) => {

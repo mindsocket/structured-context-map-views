@@ -1,20 +1,12 @@
 /// <reference types="node" />
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import {
-  type Config,
-  PLUGIN_PREFIX,
-  resolveConfigPath,
-  resolvePluginDir,
-  resourceDir,
-  type SpaceContext,
-} from 'structured-context/api';
+import { type Config, PLUGIN_PREFIX, resolveConfigPath, resolvePluginDir, resourceDir } from 'structured-context/api';
 import type { MapViewDefinition } from '../core/definition';
 import { type DefinitionSource, readDefinitionFolders } from './read-definitions';
 
 /**
- * Node-only: finds map view definitions the way structured-context finds plugin schemas, and the
- * files a map view is read from.
+ * Node-only: finds map view definitions the way structured-context finds plugin schemas.
  * Browser-only hosts receive the result from a server, like graph data.
  */
 
@@ -38,18 +30,11 @@ export function loadMapViewDefinitions(
 }
 
 /**
- * The files and folders a map view of `context`'s space is read from, for a host such as the navigator
- * to watch for live refresh. Not listed: files the config includes, schemas the schema references, and
- * definition folders created later.
+ * The folders `loadMapViewDefinitions` reads definitions from, for a host such as the navigator to watch
+ * for live refresh. A folder created later is not listed.
  */
-export function mapViewSourcePaths(context: SpaceContext, options: { configDir?: string } = {}): string[] {
-  const configPath = resolveConfigPath();
-  return [
-    configPath.path,
-    context.space.path,
-    context.resolvedSchemaPath,
-    ...definitionFolders(context.config, options.configDir ?? configPath.root).map((folder) => folder.dir),
-  ];
+export function mapViewDefinitionFolders(config: Config, options: { configDir?: string } = {}): string[] {
+  return definitionFolders(config, options.configDir ?? resolveConfigPath().root).map((folder) => folder.dir);
 }
 
 function definitionFolders(config: Config, configDir: string): { dir: string; source: DefinitionSource }[] {
