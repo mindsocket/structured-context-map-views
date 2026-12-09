@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import type { SpaceNode } from 'structured-context/api';
 import {
@@ -8,13 +9,11 @@ import {
   type MapViewDefinition,
   mapViewsForSchema,
   useFilterView,
-  useLatestResult,
   viewValidationLevel,
 } from 'structured-context-map-views';
 import { fetchJson, fetchSpace, fetchValidation, spaceUrl, validationUrl } from './api';
 import { NodeDetails } from './NodeDetails';
 import { UnattachedAnnotationPanel } from './UnattachedAnnotationPanel';
-import { useSourcesRevision } from './useSourcesRevision';
 import { useUrlState } from './useUrlState';
 
 type SpaceListItem = { name: string };
@@ -41,19 +40,21 @@ export function App() {
   const [selectedNodeId, setSelectedNodeId] = useState<SpaceNode['id']>();
   const [unattachedPanelOpen, setUnattachedPanelOpen] = useState(false);
 
-  const revision = useSourcesRevision();
-  const spaceList = useLatestResult(() => fetchJson<SpaceListItem[]>('/api/spaces'), [revision]);
-  const allDefinitions = useLatestResult(() => fetchJson<MapViewsResponse>('/api/map-views'), [revision]);
-  const fullSpace = useLatestResult(
-    spaceName ? () => fetchSpace(spaceUrl(spaceName)) : undefined,
-    [spaceName, revision],
-    spaceName,
-  );
-  const selectedNode = selectedNodeId === undefined ? undefined : fullSpace.value?.graph.nodes.get(selectedNodeId);
+  const spaceList = useQuery({ queryKey: ['spaces'], queryFn: () => fetchJson<SpaceListItem[]>('/api/spaces') });
+  const allDefinitions = useQuery({
+    queryKey: ['map-views'],
+    queryFn: () => fetchJson<MapViewsResponse>('/api/map-views'),
+  });
+  const fullSpace = useQuery({
+    queryKey: ['space', spaceName],
+    queryFn: () => fetchSpace(spaceUrl(spaceName)),
+    enabled: !!spaceName,
+  });
+  const selectedNode = selectedNodeId === undefined ? undefined : fullSpace.data?.graph.nodes.get(selectedNodeId);
 
   const applicableDefinitions = useMemo(
-    () => (fullSpace.value ? mapViewsForSchema(allDefinitions.value?.definitions ?? [], fullSpace.value.schemaId) : []),
-    [allDefinitions.value?.definitions, fullSpace.value],
+    () => (fullSpace.data ? mapViewsForSchema(allDefinitions.data?.definitions ?? [], fullSpace.data.schemaId) : []),
+    [allDefinitions.data?.definitions, fullSpace.data],
   );
   const activeDefinition = applicableDefinitions.find((d) => d.id === mapViewId) ?? applicableDefinitions[0];
   // Settle on the map view actually drawn, so the URL names it and a stale or missing `view` is replaced.
@@ -61,7 +62,7 @@ export function App() {
     if (activeDefinition && activeDefinition.id !== mapViewId) setMapViewId(activeDefinition.id);
   }, [activeDefinition, mapViewId, setMapViewId]);
 
-  const filter = useFilterView(fullSpace.value?.graph, fullSpace.value?.views, activeDefinition, {
+  const filter = useFilterView(fullSpace.data?.graph, fullSpace.data?.views, activeDefinition, {
     view: filterView,
     mode: filterMode,
     values: filterValues,
@@ -69,22 +70,31 @@ export function App() {
 
   // Validation runs only when the map view asks to show its results.
   const validationLevel = activeDefinition ? viewValidationLevel(activeDefinition, values) : 'off';
-  const validationResults = useLatestResult(
-    spaceName && validationLevel !== 'off' ? () => fetchValidation(validationUrl(spaceName)) : undefined,
-    [spaceName, validationLevel, revision],
-    spaceName,
-  );
+  const validationShown = !!spaceName && validationLevel !== 'off';
+  const validationResults = useQuery({
+    queryKey: ['validation', spaceName],
+    queryFn: () => fetchValidation(validationUrl(spaceName)),
+    enabled: validationShown,
+  });
+  // A disabled query still returns what it last fetched.
+  const validation = validationShown ? validationResults.data : undefined;
   // Attached against the full space, so a selection that leaves nodes out doesn't make their results look unattached.
   const { annotations, unattached } = useMemo(
     () =>
-      fullSpace.value && validationResults.value
-        ? annotationsFrom(validationResults.value, fullSpace.value.graph)
+      fullSpace.data && validation
+        ? annotationsFrom(validation, fullSpace.data.graph)
         : { annotations: undefined, unattached: [] },
-    [fullSpace.value, validationResults.value],
+    [fullSpace.data, validation],
   );
 
-  const isLoading = spaceList.pending || allDefinitions.pending || fullSpace.pending || validationResults.pending;
-  const error = spaceList.error ?? allDefinitions.error ?? fullSpace.error ?? filter.error ?? validationResults.error;
+  const isLoading =
+    spaceList.isFetching || allDefinitions.isFetching || fullSpace.isFetching || validationResults.isFetching;
+  const error =
+    spaceList.error?.message ??
+    allDefinitions.error?.message ??
+    fullSpace.error?.message ??
+    filter.error ??
+    (validationShown ? validationResults.error?.message : undefined);
 
   const chooseSpace = (name: string) => {
     setSelectedNodeId(undefined);
@@ -97,7 +107,7 @@ export function App() {
         <h1>Structured Context Navigator</h1>
         <select value={spaceName} onChange={(e) => chooseSpace(e.target.value)} aria-label="Space">
           <option value="">Choose a space…</option>
-          {spaceList.value?.map((s) => (
+          {spaceList.data?.map((s) => (
             <option key={s.name} value={s.name}>
               {s.name}
             </option>
@@ -112,7 +122,7 @@ export function App() {
             ))}
           </select>
         )}
-        {fullSpace.value && <span className="muted">schema: {fullSpace.value.schemaId ?? 'none'}</span>}
+        {fullSpace.data && <span className="muted">schema: {fullSpace.data.schemaId ?? 'none'}</span>}
         {unattached.length > 0 && (
           <button type="button" className="link" onClick={() => setUnattachedPanelOpen((open) => !open)}>
             {unattached.length} validation {unattached.length === 1 ? 'result isn’t' : 'results aren’t'} on a node
@@ -145,15 +155,15 @@ export function App() {
           {error}
         </p>
       )}
-      {allDefinitions.value?.errors.map((e) => (
+      {allDefinitions.data?.errors.map((e) => (
         <p key={e.path} className="error" role="alert">
           {e.message}
         </p>
       ))}
-      {fullSpace.value && !activeDefinition && (
+      {fullSpace.data && !activeDefinition && (
         <p className="notice muted">No map view applies to this space's schema.</p>
       )}
-      {!spaceName && !spaceList.pending && !error && (
+      {!spaceName && !spaceList.isPending && !error && (
         <p className="notice muted">Choose a space to see its map views.</p>
       )}
       <main>
@@ -163,7 +173,7 @@ export function App() {
               definition={activeDefinition}
               graph={filter.graph}
               values={values}
-              views={fullSpace.value?.views}
+              views={fullSpace.data?.views}
               annotations={annotations}
               highlighted={filter.highlighted}
               onNodeSelect={(node) => setSelectedNodeId(node.id)}

@@ -17,7 +17,6 @@ export {
   type FilterViewState,
   useFilterView,
 } from './components/useFilterView';
-export { useLatestResult } from './components/useLatestResult';
 export { type ParameterControlState, useParameterControls } from './components/useParameterControls';
 export {
   type AnnotationIndex,
