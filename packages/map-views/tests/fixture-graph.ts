@@ -9,7 +9,7 @@ export const fixtureGraph = (fixture: unknown): SpaceGraph =>
 
 /**
  * Build a graph from a fixture folder holding `schema.json` and `nodes.jsonl`: parsed nodes, one per
- * line, as `sctx dump <space>` prints them (resolved fields included). Nodes keep the file's order.
+ * line, as `sctx query <space> --format json` prints them (resolved fields included). Nodes keep the file's order.
  */
 export function jsonlFixtureGraph(dir: string): SpaceGraph {
   const path = (file: string) => join(import.meta.dir, 'fixtures', dir, file);
